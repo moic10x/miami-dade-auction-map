@@ -1,0 +1,1056 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Miami-Dade foreclosure auctions, Nov 30 to Dec 16, 2026</title>
+  <meta name="description" content="Research map of scheduled Miami-Dade foreclosure auctions from Nov 30 to Dec 16, 2026, taken from the county calendar on Nov 29, 2026.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%239f1239'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css">
+  <style>
+    :root {
+      --ink: #1a1a1a;
+      --muted: #3f3f46;
+      --faint: #3f3f46;
+      --line: #e4e4e7;
+      --line-strong: #d0d0d6;
+      --bg: #ffffff;
+      --list: #f3f4f6;
+      --ca: #9f1239;
+      --ca-deep: #881337;
+      --cc: #1e3a5f;
+      --focus: #0b3a75;
+      --blue: #1d4ed8;
+      --list-w: 440px;
+      --shadow: 0 1px 2px rgba(16, 24, 40, 0.06), 0 4px 14px rgba(16, 24, 40, 0.06);
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      color: var(--ink);
+      background: var(--bg);
+      font-family: Inter, "Segoe UI", "Helvetica Neue", "Liberation Sans", Arial, sans-serif;
+      font-size: 15px;
+      line-height: 1.4;
+      display: grid;
+      grid-template-rows: auto minmax(0, 1fr) auto;
+      -webkit-font-smoothing: antialiased;
+    }
+    button, input, select { font: inherit; color: inherit; }
+    h1, h2, h3, p { margin: 0; }
+    a { color: var(--focus); }
+    a:hover { color: #061f45; }
+    :focus { outline: none; }
+    :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+    .sr-only {
+      position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+      overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+    }
+    .skip {
+      position: absolute; left: 8px; top: -48px; z-index: 10000;
+      background: #111; color: #fff; padding: 8px 12px; border-radius: 6px;
+    }
+    .skip:focus { top: 8px; }
+    header { border-bottom: 1px solid var(--line); background: #fff; padding: 10px 16px 12px; }
+    .header-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px 20px; flex-wrap: wrap; }
+    .brand { display: flex; gap: 10px; align-items: flex-start; min-width: 0; }
+    .mark { width: 34px; height: 34px; flex: none; margin-top: 2px; }
+    .eyebrow { font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--faint); }
+    h1 { font-size: 20px; line-height: 1.25; letter-spacing: -0.02em; }
+    .header-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    #count { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 10px; margin-top: 10px; }
+    .field { display: flex; flex-direction: column; gap: 2px; }
+    .field span {
+      font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--faint);
+    }
+    select {
+      height: 36px; border: 1px solid var(--line-strong); border-radius: 8px; background: #fff;
+      padding: 0 28px 0 10px; font-weight: 600; min-width: 0;
+    }
+    .btn, .view-toggle button, .detail-bar button, .empty button {
+      height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--line-strong);
+      background: #fff; font-weight: 700; cursor: pointer;
+    }
+    .btn:hover, .view-toggle button:hover, .detail-bar button:hover, .empty button:hover { background: #f4f4f5; }
+    .view-toggle { display: none; }
+    .view-toggle button[aria-pressed="true"] { background: #1a1a1a; color: #fff; border-color: #1a1a1a; }
+    .stage { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) var(--list-w); min-height: 0; }
+    .map-wrap { position: relative; min-width: 0; min-height: 0; background: #d5e2ea; }
+    #map { height: 100%; width: 100%; background: #d5e2ea; }
+    .map-error { margin: 24px; padding: 16px; background: #fff; border-radius: 10px; max-width: 420px; }
+    #tile-status { position: absolute; z-index: 5; left: 12px; right: 12px; top: 56px; margin: 0; }
+    #tile-status[hidden] { display: none !important; }
+    .legend {
+      position: absolute; left: 12px; bottom: 22px; z-index: 2; background: rgba(255, 255, 255, 0.96);
+      border-radius: 10px; box-shadow: var(--shadow); padding: 8px 10px; margin: 0; list-style: none;
+      display: flex; flex-direction: column; gap: 5px; font-size: 12px; font-weight: 600;
+      max-width: min(280px, calc(100% - 24px));
+    }
+    .legend li { display: flex; align-items: center; gap: 8px; }
+    .legend-check { display: flex; align-items: center; gap: 8px; cursor: pointer; font-weight: 600; }
+    .swatch { width: 18px; height: 12px; border-radius: 3px; flex: none; }
+    .swatch-ca { background: var(--ca); }
+    .swatch-cc { background: #fff; border: 2px solid var(--cc); }
+    .swatch-mixed { background: var(--ca); box-shadow: 0 0 0 2px var(--cc); }
+    .swatch-line { height: 0; border-top: 3px solid var(--blue); background: transparent; width: 18px; }
+    .map-tools { position: absolute; top: 12px; right: 12px; z-index: 2; }
+    .leaflet-div-icon.pin-anchor { background: transparent; border: none; overflow: visible; }
+    .leaflet-marker-icon.pin-anchor { cursor: pointer; }
+    .leaflet-container, .pin, .leaflet-tooltip, .cluster-bubble {
+      font-family: Inter, "Segoe UI", "Helvetica Neue", "Liberation Sans", Arial, sans-serif;
+    }
+    .pin {
+      position: absolute; left: 12px; top: 6px; transform: translate(-50%, -100%);
+      display: inline-flex; align-items: center; height: 26px; padding: 0 8px; border-radius: 6px;
+      font-size: 13px; font-weight: 700; letter-spacing: -0.01em; white-space: nowrap;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.28), 0 2px 6px rgba(0, 0, 0, 0.18);
+      border: 1.5px solid transparent;
+    }
+    .pin-ca { background: var(--ca); color: #fff; }
+    .pin-cc { background: #fff; color: var(--cc); border-color: var(--cc); }
+    .pin-mixed { background: var(--ca); color: #fff; box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--cc); }
+    .pin-ca.is-on { background: var(--ca-deep); }
+    .pin-cc.is-on { background: var(--cc); color: #fff; }
+    .pin.is-on, .pin.is-hot { box-shadow: 0 0 0 2px #fff, 0 0 0 4px #111, 0 2px 8px rgba(0, 0, 0, 0.28); }
+    .caret {
+      position: absolute; left: 50%; bottom: -6px; margin-left: -6px;
+      border-width: 6px 6px 0; border-style: solid; border-left-color: transparent; border-right-color: transparent;
+    }
+    .pin-ca .caret, .pin-mixed .caret { border-top-color: var(--ca); }
+    .pin-ca.is-on .caret { border-top-color: var(--ca-deep); }
+    .pin-cc .caret { border-top-color: var(--cc); }
+    .auction-cluster { background: transparent; border: none; }
+    .cluster-bubble {
+      min-width: 36px; height: 36px; padding: 0 8px; border-radius: 18px; background: var(--ca); color: #fff;
+      display: flex; align-items: center; justify-content: center; font-weight: 700; border: 2px solid #fff;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+    }
+    .leaflet-tooltip.addr-tip {
+      background: #111827; color: #fff; border: none; border-radius: 4px; box-shadow: none;
+      font-size: 12px; font-weight: 600; padding: 4px 8px;
+    }
+    .leaflet-tooltip.addr-tip.leaflet-tooltip-top:before { border-top-color: #111827; }
+    .leaflet-control-attribution { font-size: 11px; max-width: 58%; }
+    #list-pane { min-width: 0; min-height: 0; overflow: auto; background: var(--list); border-left: 1px solid var(--line); }
+    .list-head { position: sticky; top: 0; z-index: 2; background: var(--list); padding: 14px 14px 10px; }
+    .list-head h2 { font-size: 16px; }
+    .list-note { margin-top: 4px; color: var(--muted); font-size: 13px; }
+    #cards { display: flex; flex-direction: column; gap: 10px; padding: 0 12px 18px; }
+    .card-shell {
+      background: #fff; border: 1px solid #e4e4e7; border-left-width: 4px; border-radius: 12px;
+      box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04); scroll-margin: 12px;
+    }
+    .card-shell[data-kind="ca"], .card-shell[data-kind="mixed"] { border-left-color: var(--ca); }
+    .card-shell[data-kind="cc"] { border-left-color: var(--cc); }
+    .card-shell[data-kind="list"] { border-left-color: #71717a; }
+    .card-shell.is-hot { border-top-color: #111; border-right-color: #111; border-bottom-color: #111; }
+    .card-shell.is-on { box-shadow: 0 0 0 2px #111; background: #f8fafc; }
+    .card {
+      display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%;
+      text-align: left; background: transparent; border: 0; padding: 12px 14px 8px; cursor: pointer;
+    }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chip {
+      display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase;
+      padding: 3px 7px; border-radius: 999px; color: #fff;
+    }
+    .chip-ca { background: var(--ca); }
+    .chip-cc { background: var(--cc); }
+    .chip-unmapped { background: #3f3f46; text-transform: none; letter-spacing: 0; }
+    .price { font-size: 26px; font-weight: 700; letter-spacing: -0.03em; line-height: 1.15; font-variant-numeric: tabular-nums; margin-top: 4px; }
+    .addr { font-size: 16px; font-weight: 600; line-height: 1.3; }
+    .meta { font-size: 13.5px; color: var(--muted); line-height: 1.35; }
+    .when { font-size: 13.5px; font-weight: 700; color: var(--ca); }
+    .card-links { display: flex; flex-wrap: wrap; gap: 8px 14px; padding: 0 14px 12px; }
+    .card-links a { font-size: 13.5px; font-weight: 700; }
+    .empty { padding: 24px 16px 32px; }
+    .empty h2 { font-size: 18px; margin-bottom: 6px; }
+    .empty p { color: var(--muted); margin-bottom: 12px; }
+    #detail {
+      position: absolute; top: 0; right: 0; bottom: 0; width: var(--list-w); background: #fff; z-index: 30;
+      overflow: auto; border-left: 1px solid var(--line); box-shadow: -8px 0 24px rgba(16, 24, 40, 0.08);
+    }
+    #detail[hidden] { display: none !important; }
+    .detail-bar {
+      position: sticky; top: 0; z-index: 1; display: flex; justify-content: space-between; gap: 8px;
+      padding: 10px 12px; background: #fff; border-bottom: 1px solid var(--line);
+    }
+    .detail-body { padding: 16px 16px 28px; }
+    #detail-title { font-size: 22px; line-height: 1.25; letter-spacing: -0.02em; margin-top: 8px; }
+    .detail-where { color: var(--muted); margin-top: 4px; }
+    .detail-kicker { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 6px; }
+    .case-block { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line); }
+    .case-block h3 { font-size: 15px; margin-bottom: 8px; }
+    .facts { display: grid; grid-template-columns: 148px minmax(0, 1fr); gap: 8px 12px; margin: 0; }
+    .facts dt { color: var(--muted); font-size: 13px; }
+    .facts dd { margin: 0; font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+    .case-links { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; margin-top: 10px; }
+    .case-links a { font-weight: 700; overflow-wrap: anywhere; }
+    footer {
+      border-top: 1px solid var(--line); background: #fff; padding: 8px 16px 10px;
+      font-size: 12.5px; line-height: 1.45; color: var(--muted);
+    }
+    footer p + p { margin-top: 3px; }
+    footer strong { color: var(--ink); }
+    .linkish { background: none; border: none; padding: 0; color: var(--focus); font-weight: 700; text-decoration: underline; cursor: pointer; }
+    #notes {
+      width: min(720px, calc(100vw - 24px)); max-height: min(82vh, 860px); border: none; border-radius: 14px;
+      padding: 0; color: var(--ink); box-shadow: 0 24px 60px rgba(0, 0, 0, 0.28);
+    }
+    #notes::backdrop { background: rgba(17, 24, 39, 0.48); }
+    .notes-bar {
+      position: sticky; top: 0; display: flex; justify-content: space-between; align-items: center; gap: 12px;
+      padding: 14px 16px; background: #fff; border-bottom: 1px solid var(--line);
+    }
+    .notes-bar h2 { font-size: 18px; }
+    .notes-body { padding: 14px 16px 22px; }
+    .notes-body h3 { font-size: 15px; margin: 16px 0 6px; }
+    .notes-body p, .notes-body li { font-size: 14px; line-height: 1.5; }
+    .notes-body p { margin: 0 0 10px; }
+    .notes-body ul { margin: 0 0 10px; padding-left: 18px; }
+    .callout {
+      background: #fff7ed; border-left: 4px solid #9a3412; padding: 10px 12px; border-radius: 0 8px 8px 0; color: #3f1d0b;
+    }
+    @media (max-width: 860px) {
+      h1 { font-size: 17px; }
+      body { display: block; height: auto; min-height: 100%; overflow: auto; }
+      header { padding: 8px 12px 10px; }
+      .view-toggle { display: inline-flex; }
+      .stage { display: block; height: 68vh; min-height: 420px; }
+      body.view-map #list-pane { display: none; }
+      body.view-list .map-wrap { display: none; }
+      #list-pane, .map-wrap, #map { height: 100%; }
+      #detail { position: fixed; inset: 0; width: 100%; z-index: 50; }
+      .legend { bottom: 18px; }
+      .pin { height: 32px; font-size: 14px; }
+      footer { font-size: 12px; }
+    }
+    @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+  </style>
+</head>
+<body class="view-map">
+  <a class="skip" href="#cards">Skip to auction list</a>
+  <header>
+    <div class="header-top">
+      <div class="brand">
+        <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+          <rect x="1" y="5" width="30" height="16" rx="4" fill="#9f1239"/>
+          <path d="M16 21 L22 29 H10 Z" fill="#9f1239"/>
+        </svg>
+        <div>
+          <p class="eyebrow">Research map, not a listing service</p>
+          <h1>Miami-Dade foreclosure auctions, Nov 30 to Dec 16, 2026</h1>
+        </div>
+      </div>
+      <div class="header-actions">
+        <div class="view-toggle" role="group" aria-label="Show the map or the list">
+          <button type="button" id="show-map" aria-pressed="true">Map</button>
+          <button type="button" id="show-list" aria-pressed="false">List</button>
+        </div>
+        <p id="count" aria-live="polite">115 auctions</p>
+        <button type="button" class="btn" id="open-notes">Data notes</button>
+      </div>
+    </div>
+    <div class="filters">
+      <label class="field">
+        <span>Auction date</span>
+        <select id="auction-date"></select>
+      </label>
+      <label class="field">
+        <span>City</span>
+        <select id="city"></select>
+      </label>
+      <label class="field">
+        <span>Max price</span>
+        <select id="max-price" aria-describedby="price-help">
+          <option value="">Any</option>
+          <option value="250000">$250,000</option>
+          <option value="500000">$500,000</option>
+          <option value="1000000">$1,000,000</option>
+          <option value="2000000">$2,000,000</option>
+          <option value="5000000">$5,000,000</option>
+        </select>
+      </label>
+      <label class="field">
+        <span>Sort</span>
+        <select id="sort">
+          <option value="date">Auction date</option>
+          <option value="judgment-asc">Judgment, low to high</option>
+          <option value="judgment-desc">Judgment, high to low</option>
+          <option value="assessed-asc">Assessed value, low to high</option>
+          <option value="assessed-desc">Assessed value, high to low</option>
+        </select>
+      </label>
+      <button type="button" class="btn" id="reset" data-reset hidden>Reset</button>
+    </div>
+    <p id="price-help" class="sr-only">Max price compares the judgment on each case. These amounts are not list prices. Any includes every judgment, including those over $1 million.</p>
+  </header>
+  <main class="stage">
+    <div class="map-wrap">
+      <div id="map" aria-label="Street map of Miami-Dade foreclosure auctions"></div>
+      <p id="tile-status" class="map-error" hidden role="status">Map tiles could not be loaded. The auction list is still available.</p>
+      <div class="map-tools">
+        <button type="button" class="btn" id="reset-view">Reset view</button>
+      </div>
+      <ul class="legend">
+        <li><span class="swatch swatch-ca" aria-hidden="true"></span> CA case</li>
+        <li><span class="swatch swatch-cc" aria-hidden="true"></span> CC case</li>
+        <li><span class="swatch swatch-mixed" aria-hidden="true"></span> CA and CC on one property</li>
+        <li>
+          <label class="legend-check">
+            <input type="checkbox" id="gables-overlay" checked>
+            <span class="swatch swatch-line" aria-hidden="true"></span>
+            Coral Gables city limit
+          </label>
+        </li>
+      </ul>
+    </div>
+    <aside id="list-pane" aria-label="Auction list">
+      <div class="list-head">
+        <h2>Auctions</h2>
+        <p class="list-note" id="list-note">Hover or focus a card to mark its pin. Click a card or a pin for the full record. Amounts are judgments, not list prices.</p>
+        <p class="list-note" id="map-note"></p>
+      </div>
+      <div id="cards" role="list" tabindex="-1"></div>
+      <div id="empty" class="empty" hidden>
+        <h2>No auctions match</h2>
+        <p>Nothing in this set fits the date, city, and max price together.</p>
+        <button type="button" data-reset>Reset filters</button>
+      </div>
+    </aside>
+    <section id="detail" role="dialog" aria-modal="false" aria-labelledby="detail-title" hidden></section>
+  </main>
+  <footer>
+    <p><strong>Research only.</strong> This is not a listing service, a brokerage, or legal advice. Check the county site before bidding.</p>
+    <p>From the county auction calendar as of Nov 29, 2026. Excludes tax deeds and canceled sales. Sales can still be canceled or postponed, so check the county site before bidding.</p>
+    <p>Source: <a href="https://miamidade.realforeclose.com/">Miami-Dade clerk auction calendar</a>. Pins use U.S. Census Bureau geocoder coordinates. <button type="button" class="linkish" id="open-notes-footer">Full data notes</button></p>
+  </footer>
+  <dialog id="notes" aria-labelledby="notes-title">
+    <div class="notes-bar">
+      <h2 id="notes-title">Data notes</h2>
+      <button type="button" class="btn" id="close-notes">Close</button>
+    </div>
+    <div class="notes-body">
+      <p>These are scheduled Miami-Dade foreclosure auctions from Nov 30 through Dec 16, 2026. The list is from the county auction calendar as of Nov 29, 2026. It excludes tax deeds and canceled sales. Sales can still be canceled or postponed, so check the county site before bidding.</p>
+      <p class="callout"><strong>Confirm before you bid.</strong> Miami-Dade clerk auctions require a 5% deposit before the sale, with the balance due by noon Eastern the next business day. Sales are as-is. Some liens can survive. This page is research, not legal advice. The live calendar is at <a href="https://miamidade.realforeclose.com/">miamidade.realforeclose.com</a>.</p>
+      <h3>How to read the pins</h3>
+      <p>Each pin shows the judgment in short form, such as $733K. CA cases use a filled pin. CC cases use an outlined pin. CC cases are usually HOA or condo association foreclosures. A property with both a CA case and a CC case uses one pin with both colors, and the card lists both cases.</p>
+      <p>Pins cluster when the map is zoomed out. Zoom in, or click a cluster, to separate them. One auction has no street address on the calendar (case 2026-009802-CA-01, multiple parcels), so it appears only in the list with a No map location tag.</p>
+      <h3>Map</h3>
+      <p>The map covers Miami-Dade and fits to the pins. The optional blue line is the U.S. Census Bureau incorporated-place boundary for Coral Gables, drawn for the central city and not the full southern shoreline. Coconut Grove is inside the City of Miami and is not outlined.</p>
+      <p>Plaintiff max bid is Hidden when the calendar did not publish a number. Assessed value is Not published when the calendar did not include one. A $0.00 judgment is shown as published.</p>
+    </div>
+  </dialog>
+  <noscript>
+    <p class="map-error">JavaScript is required to draw the map and the auction list. The footer still describes the county calendar check.</p>
+  </noscript>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+  <script>
+    const AUCTIONS = [{"date":"2026-11-30","auction_time":"9:00 AM ET","case_number":"2011-023915-CC-23","address":"11238 NW 56 St","unit":null,"city":"Doral","zip":"33178","judgment":127472.04,"assessed_value":475401.0,"plaintiff_max_bid":null,"parcel_id":"35-3019-039-1320","case_type":"CC","lat":25.824379378011,"lng":-80.379628370276,"geocode_source":"census_addressbatch","zillow_url":"https://www.zillow.com/homedetails/11238-NW-56th-St-Doral-FL-33178/44140940_zpid/","zillow_url_type":"property","notes":"","property_group":"parcel:35-3019-039-1320","list_only":false},{"date":"2026-11-30","auction_time":"9:00 AM ET","case_number":"2013-035743-CA-01","address":"10850 W Flagler St 100D","unit":"100D","city":"Miami","zip":"33174","judgment":188701.2,"assessed_value":188168.0,"plaintiff_max_bid":null,"parcel_id":"25-4006-013-0250","case_type":"CA","lat":25.768349588313,"lng":-80.371824114908,"geocode_source":"census_addressbatch","zillow_url":"https://www.zillow.com/homedetails/10850-W-Flagler-St-APT-100D-Sweetwater-FL-33174/44036525_zpid/","zillow_url_type":"property","notes":"","property_group":"parcel:25-4006-013-0250","list_only":false},{"date":"2026-11-30","auction_time":"9:00 AM ET","case_number":"2019-005488-CA-01","address":"13741 SW 84 St A","unit":"A","city":"Miami","zip":"33183","judgment":430189.55,"assessed_value":323650.0,"plaintiff_max_bid":null,"parcel_id":"30-4934-019-0430","case_type":"CA","lat":25.68865728715,"lng":-80.417536605458,"geocode_source":"census_addressbatch","zillow_url":"https://www.zillow.com/homedetails/13741-SW-84th-St-APT-A-Miami-FL-33183/44270751_zpid/","zillow_url_type":"property","notes":"","property_group":"parcel:30-4934-019-0430","list_only":false},{"date":"2026-11-30","auction_time":"9:00 AM ET","case_number":"2021-025370-CA-01","address":"3800 SW 1 St","unit":null,"city":"Miami","zip":"33134","judgment":268950.56,"assessed_value":648017.0,"plaintiff_max_bid":null,"parcel_id":"01-4105-037-0740","case_type":"CA","lat":25.770933658855,"lng":-80.257055465257,"geocode_source":"census_addressbatch","zillow_url":"https://www.zillow.com/homedetails/3800-SW-1st-St-Miami-FL-33134/43843917_zpid/","zillow_url_type":"property","notes":"","property_group":"parcel:01-4105-037-0740","list_only":false},{"date":"2026-11-30","auction_time":"9:00 AM ET","case_number":"2023-004203-CA-01","address":"18001 Collins Ave 605","unit":"605","city":"Sunny Isles Beach","zip":"33160","judgment":779530.67,"assessed_value":536207.0,"plaintiff_max_bid":null,"parcel_id":"31-2211-069-0740","case_type":"CA","lat":25.942130825499,"lng":-80.121190628862,"geocode_source":"census_addressbatch","zillow_url":"https://www.zillow.com/homedetails/18001-Collins-Ave-605-North-Miami-Beach-FL-33160/2071324186_zpid/","zillow_url_type":"property","notes":"","property_group":"parcel:31-2211-069-0740","list_only":false},{"date":"2026-11-30","auction_time":"9:00 AM ET","case_number":"2023-021824-CA-01","address":"1585 NE 142 St","unit":null,"city":"North Miami","zip":"33161","judgment":0.0,"assessed_value":352316.0,"plaintiff_max_bid":null,"parcel_id":"06-2220-039-0030","case_type":"CA","lat":25.906620134926,"lng":-80.167436318868,"geocode_source":"census_addressbatch","zillow_url":"https://www.zillow.com/homedetails/1585-NE-142nd-St-North-Miami-FL-33161/43976575_zpid/","zillow_url_type":"property","notes":"County calendar shows a $0.00 judgment for case 2023-021824-CA-01.","property_group":"parcel:06-2220-039-0030","list_only":false},{"date":"2026-11-30","auction_time":"9:00 AM ET","case_number":"2023-025618-CA-01","address":"7412 NW 108 Pl","unit":null,"city":"Doral","zip":"33178","judgment":153900.66,"assessed_value":523783.0,"plaintiff_max_bid":153900.66,"parcel_id":"35-3007-019-1200","case_type":"CA","lat":25.841156016858,"lng":-80.373309882567,"geocode_source":"census_addressbatch","zillow_url":"https://www.zillow.com/homedetails/7412-NW-108th-Pl-Doral-FL-33178/83158426_zpid/","zillow_url_type":"property","notes":"","property_group":"parcel:35-3007-019-1200","list_only":false},{"date":"2026-11-30","auction_time":"9:00 AM ET","case_number":"2024-003632-CA-01","address":"515 NW 115 St","unit":null,"city":"Miami","zip":"33168","judgment":229036.17,"assessed_value":80911.0,"plaintiff_max_bid":null,"parcel_id":"30-2136-029-0990","case_type":"CA","lat":25.880335011891,"lng":-80.206703557739,"geocode_source":"census_addressbatch","zillow_url":"https://www.zillow.com/homedetails/515-NW-115th-St-Miami-FL-33168/44122665_zpid/","zillow_url_type":"property","notes":"","property_group":"parcel:30-2136-029-0990","list_only":false},{"date":"2026-11-30","auction_time":"9:00 AM ET","case_number":"2024-152650-CC-05","address":"3 Grove Isle Dr C308","unit":"C308","city":"Miami","zip":"33133","judgment":52995.93,"assessed_value":801262.0,"plaintiff_max_bid":null,"parcel_id":"01-4114-015-4610","case_type":"CC","lat":25.735294404143,"lng":-80.220337094928,"geocode_source":"census_addressbatch","zillow_url":"https://www.zillow.com/homedetails/3-Grove-Isle-Dr-C308-Miami-FL-33133/43854522_zpid/","zillow_url_type":"property","notes":"3 Grove Isle Dr C308 has two cases on 2026-11-30 (2024-152650-CC-05, HOA/county court, and 2025-011349-CA-01, mortgage). Related cases: 2024-152650-CC-05 on 2026-11-30, 2025-011349-CA-01 on 2026-11-30.","property_group":"parcel:01-4114-015-4610","list_only":false},{"date":"2026-11-30","auction_time":"9:00 AM ET","case_number":"2025-011087-CA-01","address":"5521 NW 7 Ave","unit":null,"city":"Miami","zip":"33127","judgment":489481.35,"assessed_value":654602.0,"plaintiff_max_bid":511940.46,"parcel_id":"01-3113-046-0070","case_type":"CA","lat":25.825921988679,"lng":-80.208146429578,"geocode_source":"census_addressbatch","zillow_url":"https://www.zillow.com/homedetails/5521-NW-7th-Ave-Miami-FL-33127/2071318344_zpid/","zillow_url_type":"property","notes":"","property_group":"parcel:01-3113-046-0070","list_only":false},{"date":"2026-11-30","auction_time":"9:00 AM ET","case_number":"2025-011349-CA-01","address":"3 Grove Isle Dr C308","unit":"C308","city":"Miami","zip":"33133","judgment":733215.99,"assessed_value":801262.0,"plaintiff_max_bid":747865.98,"parcel_id":"01-4114-015-4610","case_type":"CA","lat":25.735294404143,"lng":-80.220337094928,"geocode_source":"census_addressbatch","zillow_url":"https://www.zillow.com/homedetails/3-Grove-Isle-Dr-C308-Miami-FL-33133/43854522_zpid/","zillow_url_type":"property","notes":"3 Grove Isle Dr C308 has two cases on 2026-11-30 (2024-152650-CC-05, HOA/county court, and 2025-011349-CA-01, mortgage). Related cases: 2024-152650-CC-05 on 2026-11-30, 2025-011349-CA-01 on 2026-11-30.","property_group":"parcel:01-4114-015-4610","list_only":false},{"date":"2026-11-30","auction_time":"9:00 AM ET","case_number":"2025-013836-CA-01","address":"23427 SW 127 Pl","unit":null,"city":"Miami","zip":"33032","judgment":532260.33,"assessed_value":368000.0,"plaintiff_max_bid":null,"parcel_id":"30-6923-015-3550","case_type":"CA","lat":25.548987605185,"lng":-80.396493087466,"geocode_source":"census_addressbatch","zillow_url":"https://www.zillow.com/homedetails/23427-SW-127th-Pl-Homestead-FL-33032/2055312351_zpid/","zillow_url_type":"property","notes":"","property_group":"parcel:30-6923-015-3550","list_only":false},{"date":"2026-11-30","auction_time":"9:00 AM ET","case_number":"2025-016451-CA-01","address":"9915 W Okeechobee Rd 2-502","unit":"2-502","city":"Hialeah Gardens","zip":"33016","judgment":12954.9,"assessed_value":53978.0,"plaintiff_max_bid":null,"parcel_id":"27-3003-034-0600","case_type":"CA","lat":25.865041606943,"lng":-80.33644072992,"geocode_source":"census_addressbatch","zillow_url":"https://www.zillow.com/homedetails/9915-W-Okeechobee-Rd-2-502-Hialeah-Gardens-FL-33016/54694077_zpid/","zillow_url_type":"property","notes":"","property_group":"parcel:27-3003-034-0600","list_only":false},{"date":"2026-11-30","auction_time":"9:00 AM ET","case_number":"2025-016935-CA-01","address":"20335 W Country Club Dr 510","unit":"510","city":"Aventura","zip":"33180","judgment":76027.44,"assessed_value":206971.0,"plaintiff_max_bid":null,"parcel_id":"28-1234-054-0400","case_type":"CA","lat":25.963924765787,"lng":-80.139611973327,"geocode_source":"census_addressbatch","zillow_url":"https://www.zillow.com/homes/20335-W-Country-Club-Dr-510,-Aventura,-FL-33180_rb/","zillow_url_type":"search","notes":"","property_group":"parcel:28-1234-054-0400","list_only":false},{"date":"2026-11-30","auction_time":"9:00 AM ET","case_number":"2025-017183-CA-01","address":"36 NE 65 St","unit":null,"city":"Miami","zip":"33138","judgment":4705769.21,"assessed_value":3700000.0,"plaintiff_max_bid":3505000.0,"parcel_id":"01-3113-019-0210","case_type":"CA","lat":25.835393108643,"lng":-80.195413852551,"geocode_source":"census_addressbatch","zillow_url":"https://www.zillow.com/homedetails/36-NE-65th-St-Miami-FL-33138/2090895103_zpid/","zillow_url_type":"property","notes":"","property_group":"parcel:01-3113-019-0210","list_only":false},{"date":"2026-11-30","auction_time":"9:00 AM ET","case_number":"2025-017206-CA-01","address":"1301 NE Miami Gardens Dr 916W","unit":"916W","city":"North Miami Beach","zip":"33179","judgment":47835.04,"assessed_value":175770.0,"plaintiff_max_bid":null,"parcel_id":"30-2205-037-1430","case_type":"CA","lat":25.9462562448063,"lng":-80.17583273531704,"geocode_source":"miamidade_md_locator","zillow_url":"https://www.zillow.com/homedetails/1301-NE-Miami-Gardens-Dr-APT-916W-1016-North-Miami-Beach-FL-33179/2067064637_zpid/","zillow_url_type":"property","notes":"","property_group":"parcel:30-2205-037-1430","list_only":false},{"date":"2026-11-30","auction_time":"9:00 AM ET","case_number":"2025-020455-CA-01","address":"6155 NW 186 St 209","unit":"209","city":"Hialeah","zip":"33015","judgment":213951.06,"assessed_value":195153.0,"plaintiff_max_bid":null,"parcel_id":"30-2001-038-2640","case_type":"CA","lat":25.94248463975,"lng":-80.298739753885,"geocode_source":"census_addressbatch","zillow_url":"https://www.zillow.com/homedetails/6155-NW-186th-St-APT-209-Hialeah-FL-33015/70783888_zpid/","zillow_url_type":"property","notes":"","property_group":"parcel:30-2001-038-2640","list_only":false},{"date":"2026-11-30","auction_time":"9:00 AM ET","case_number":"2025-021944-CA-01","address":"1920 NE 123 St","unit":null,"city":"North Miami","zip":"33181","judgment":655366.33,"assessed_value":402877.0,"plaintiff_max_bid":655366.33,"parcel_id":"06-2228-011-0150","case_type":"CA","lat":25.889247397343,"lng":-80.159485370838,"geocode_source":"census_addressbatch","zillow_url":"https://www.zillow.com/homes/1920-NE-123-St,-North-Miami,-FL-33181_rb/","zillow_url_type":"search","notes":"","property_group":"parcel:06-2228-011-0150","list_only":false},{"date":"2026-11-30","auction_time":"9:00 AM ET","case_number":"2025-179352-CC-23","address":"1540 Meridian Ave 3H","unit":"3H","city":"Miami Beach","zip":"33139","judgment":20277.84,"assessed_value":193836.0,"plaintiff_max_bid":21125.47,"parcel_id":"02-3234-051-0180","case_type":"CC","lat":25.788102910938,"lng":-80.136545683328,"geocode_source":"census_addressbatch","zillow_url":"https://www.zillow.com/homedetails/1540-Meridian-Ave-APT-3H-Miami-Beach-FL-33139/43900511_zpid/","zillow_url_type":"property","notes":"","property_group":"parcel:02-3234-051-0180","list_only":false},{"date":"2026-11-30","auction_time":"9:00 AM ET","case_number":"2025-179532-CC-25","address":"16338 SW 94 St","unit":null,"city":"Miami","zip":"33196","judgment":15641.54,"assessed_value":216194.0,"plaintiff_max_bid":15641.54,"parcel_id":"30-5905-007-1050","case_type":"CC","lat":25.678405794719,"lng":-80.460302271417,"geocode_source":"census_addressbatch","zillow_url":"https://www.zillow.com/homedetails/16338-SW-94th-St-Miami-FL-33196/44315899_zpid/","zillow_url_type":"property","notes":"","property_group":"parcel:30-5905-007-1050","list_only":false},{"date":"2026-11-30","auction_time":"9:00 AM ET","case_number":"2026-002933-CA-01","address":"6300 SW 126 St","unit":null,"city":"Pinecrest","zip":"33156","judgment":9233954.54,"assessed_value":6844904.0,"plaintiff_max_bid":8250000.0,"parcel_id":"20-5013-006-0520","case_type":"CA","lat":25.653887368943,"lng":-80.296264911675,"geocode_source":"census_addressbatch","zillow_url":"https://www.zillow.com/homedetails/6300-SW-126th-St-Pinecrest-FL-33156/44025627_zpid/","zillow_url_type":"property","notes":"","property_group":"parcel:20-5013-006-0520","list_only":false},{"date":"2026-11-30","auction_time":"9:00 AM ET","case_number":"2026-011965-CA-01","address":"1775 NW 40 St","unit":null,"city":"Miami","zip":"33142","judgment":109394.02,"assessed_value":117977.0,"plaintiff_max_bid":109394.02,"parcel_id":"01-3122-035-0120","case_type":"CA","lat":25.812709653406,"lng":-80.225509299493,"geocode_source":"census_addressbatch","zillow_url":"https://www.zillow.com/homedetails/1775-NW-40th-St-Miami-FL-33142/43810517_zpid/","zillow_url_type":"property","notes":"","property_group":"parcel:01-3122-035-0120","list_only":false},{"date":"2026-11-30","auction_time":"9:00 AM ET","case_number":"2026-013187-CA-01","address":"1801 NW 83 Ter","unit":null,"city":"Miami","zip":"33147","judgment":374311.89,"assessed_value":372242.0,"plaintiff_max_bid":null,"parcel_id":"30-3110-043-0010","case_type":"CA","lat":25.850852264047,"lng":-80.227645882469,"geocode_source":"census_addressbatch","zillow_url":"https://www.zillow.com/homedetails/1801-NW-83rd-Ter-Miami-FL-33147/44156311_zpid/","zillow_url_type":"property","notes":"","property_group":"parcel:30-3110-043-0010","list_only":false},{"date":"2026-11-30","auction_time":"9:00 AM ET","case_number":"2026-017805-CA-01","address":"777 NW 72 Ave 2092","unit":"2092","city":"Miami","zip":"33126","judgment":9499.97,"assessed_value":18330.0,"plaintiff_max_bid":null,"parcel_id":"30-3052-075-2360","case_type":"CA","lat":25.782983262947,"lng":-80.31251033,"geocode_source":"census_addressbatch","zillow_url":"https://www.zillow.com/homes/777-NW-72-Ave-2092,-Miami,-FL-33126_rb/","zillow_url_type":"search","notes":"","property_group":"parcel:30-3052-075-2360","list_only":false},{"date":"2026-12-01","auction_time":"9:00 AM ET","case_number":"2018-010820-CA-01","address":"18348 NW 68 Ave P","unit":"P","city":"Hialeah","zip":"33015","judgment":213873.91,"assessed_value":130777.0,"plaintiff_max_bid":null,"parcel_id":"30-2011-075-2720","case_type":"CA","lat":25.940531154014,"lng":-80.312718764132,"geocode_source":"census_addressbatch","zillow_url":"https://www.zillow.com/homedetails/18348-NW-68th-Ave-APT-P-Hialeah-FL-33015/70784205_zpid/","zillow_url_type":"property","notes":"","property_group":"parcel:30-2011-075-2720","list_only":false},{"date":"2026-12-01","auction_time":"9:00 AM ET","case_number":"2023-027169-CA-01","address":"7910 Harbor Island Dr 1106B","unit":"1106B","city":"North Bay Village","zip":"33141","judgment":546340.27,"assessed_value":520146.0,"plaintiff_max_bid":null,"parcel_id":"23-3209-053-0530","case_type":"CA","lat":25.850179933247965,"lng":-80.15779891226305,"geocode_source":"miamidade_md_locator","zillow_url":"https://www.zillow.com/homes/7910-Harbor-Island-Dr-1106B,-North-Bay-Village,-FL-33141_rb/","zillow_url_type":"search","notes":"Multiple auction records for this property: 2023-027169-CA-01 on 2026-12-01, 2025-027358-CC-23 on 2026-12-14. Address text differs across records: 7910 HARBOR ISLAND DR 1106 / 7910 HARBOR ISLAND DR 1106B.","property_group":"parcel:23-3209-053-0530","list_only":false},{"date":"2026-12-01","auction_time":"9:00 AM ET","case_number":"2024-000006-CA-01","address":"29490 SW 193rd Ave","unit":null,"city":"Homestead","zip":"33030","judgment":679576.48,"assessed_value":null,"plaintiff_max_bid":null,"parcel_id":"Property Appraiser","case_type":"CA","lat":25.492768367355,"lng":-80.504015811544,"geocode_source":"census_addressbatch","zillow_url":"https://www.zillow.com/homedetails/29490-SW-193rd-Ave-Homestead-FL-33030/44371090_zpid/","zillow_url_type":"property","notes":"","property_group":"parcel:PROPERTY APPRAISER","list_only":false},{"date":"2026-12-01","auction_time":"9:00 AM ET","case_number":"2024-003125-CA-01","address":"985 NE 146 St","unit":null,"city":"North Miami","zip":"33161","judgment":499628.02,"assessed_value":315864.0,"plaintiff_max_bid":342000.0,"parcel_id":"06-2219-012-0070","case_type":"CA","lat":25.909728125802,"lng":-80.179639322334,"geocode_source":"census_addressbatch","zillow_url":"https://www.zillow.com/homedetails/985-NE-146th-St-North-Miami-FL-33161/43975201_zpid/","zillow_url_type":"property","notes":"","property_group":"parcel:06-2219-012-0070","list_only":false},{"date":"2026-12-01","auction_time":"9:00 AM ET","case_number":"2024-011437-CA-01","address":"7427 Big Cypress Dr","unit":null,"city":"Miami Lakes","zip":"33014","judgment":409006.56,"assessed_value":161361.0,"plaintiff_max_bid":null,"parcel_id":"32-2023-007-1330","case_type":"CA","lat":25.909310597621,"lng":-80.321820054176,"geocode_source":"census_addressbatch","zillow_url":"https://www.zillow.com/homedetails/7427-Big-Cypress-Dr-Miami-Lakes-FL-33014/44088995_zpid/","zillow_url_type":"property","notes":"","property_group":"parcel:32-2023-007-1330","list_only":false},{"date":"2026-12-01","auction_time":"9:00 AM ET","case_number":"2025-004946-CA-01","address":"9735 NW 52 St 402","unit":"402","city":"Doral","zip":"33178","judgment":9198.76,"assessed_value":349479.0,"plaintiff_max_bid":null,"parcel_id":"35-3020-003-0090","case_type":"CA","lat":25.820885582523,"lng":-80.354370062491,"geocode_source":"census_addressbatch","zillow_url":"https://www.zillow.com/homedetails/9735-NW-52nd-St-APT-402-Doral-FL-33178/62939725_zpid/","zillow_url_type":"property","notes":"","property_group":"parcel:35-3020-003-0090","list_only":false},{"date":"2026-12-01","auction_time":"9:00 AM ET","case_number":"2025-006330-CA-01","address":"3065 NW 55 St","unit":null,"city":"Miami","zip":"33142","judgment":339113.64,"assessed_value":207919.0,"plaintiff_max_bid":null,"parcel_id":"30-3116-009-2621","case_type":"CA","lat":25.824779519785,"lng":-80.246192239936,"geocode_source":"census_addressbatch","zillow_url":"https://www.zillow.com/homedetails/3065-NW-55th-St-Miami-FL-33142/44160288_zpid/","zillow_url_type":"property","notes":"","property_group":"parcel:30-3116-009-2621","list_only":false},{"date":"2026-12-01","auction_time":"9:00 AM ET","case_number":"2025-009981-CA-01","address":"1815 SW 107 Ave 1710","unit":"1710","city":"Miami","zip":"33165","judgment":33882.61,"assessed_value":268028.0,"plaintiff_max_bid":33882.61,"parcel_id":"30-4008-040-1400","case_type":"CA","lat":25.751766901572,"lng":-80.367878517129,"geocode_source":"census_addressbatch","zillow_url":"https://www.zillow.com/homedetails/1815-SW-107th-Ave-APT-1710-Miami-FL-33165/44179964_zpid/","zillow_url_type":"property","notes":"","property_group":"parcel:30-4008-040-1400","list_only":false},{"date":"2026-12-01","auction_time":"9:00 AM ET","case_number":"2025-023311-CA-01","address":"14970 Leisure Dr","unit":null,"city":"Homestead","zip":"33033","judgment":634555.1,"assessed_value":412707.0,"plaintiff_max_bid":null,"parcel_id":"30-7904-005-2040","case_type":"CA","lat":25.495735115504,"lng":-80.433964564523,"geocode_source":"census_addressbatch","zillow_url":"https://www.zillow.com/homedetails/14970-Leisure-Dr-Homestead-FL-33033/44374938_zpid/","zillow_url_type":"property","notes":"","property_group":"parcel:30-7904-005-2040","list_only":false},{"date":"2026-12-01","auction_time":"9:00 AM ET","case_number":"2026-010194-CA-01","address":"2050 NE 203 St","unit":null,"city":"Miami","zip":"33179","judgment":1107518.33,"assessed_value":1299859.0,"plaintiff_max_bid":null,"parcel_id":"30-1233-010-0370","case_type":"CA","lat":25.963058304559,"lng":-80.160576953195,"geocode_source":"census_addressbatch","zillow_url":"https://www.zillow.com/homedetails/2050-NE-203rd-St-Miami-FL-33179/44071472_zpid/","zillow_url_type":"property","notes":"","property_group":"parcel:30-1233-010-0370","list_only":false},{"date":"2026-12-01","auction_time":"9:00 AM ET","case_number":"2026-011453-CA-01","address":"3260 NW 175 St","unit":null,"city":"Miami Gardens","zip":"33056","judgment":269301.85,"assessed_value":359969.0,"plaintiff_max_bid":269301.85,"parcel_id":"34-2109-009-3510","case_type":"CA","lat":25.933273148758,"lng":-80.25441541749,"geocode_source":"census_addressbatch","zillow_url":"https://www.zillow.com/homedetails/3260-NW-175th-St-Miami-Gardens-FL-33056/44105905_zpid/","zillow_url_type":"property","notes":"","property_group":"parcel:34-2109-009-3510","list_only":false},{"date":"2026-12-02","auction_time":"9:00 AM ET","case_number":"2020-000155-CA-01","address":"3240 NW 203 Ln","unit":null,"city":"Miami Gardens","zip":"33056","judgment":146055.56,"assessed_value":279622.0,"plaintiff_max_bid":null,"parcel_id":"34-1133-028-1360","case_type":"CA","lat":25.960185357487,"lng":-80.256099834464,"geocode_source":"census_addressbatch","zillow_url":"https://www.zillow.com/homedetails/3240-NW-203rd-Ln-Miami-Gardens-FL-33056/44063698_zpid/","zillow_url_type":"property","notes":"","property_group":"parcel:34-1133-028-1360","list_only":false},{"date":"2026-12-02","auction_time":"9:00 AM ET","case_number":"2023-017995-CA-01","address":"9010 NW 145 St","unit":null,"city":"Miami Lakes","zip":"33018","judgment":289365.57,"assessed_value":267969.0,"plaintiff_max_bid":null,"parcel_id":"32-2021-020-0310","case_type":"CA","lat":25.905094946989,"lng":-80.345779823369,"geocode_source":"census_addressbatch","zillow_url":"https://www.zillow.com/homedetails/9010-NW-145th-St-Miami-Lakes-FL-33018/44087497_zpid/","zillow_url_type":"property","notes":"","property_group":"parcel:32-2021-020-0310","list_only":false},{"date":"2026-12-02","auction_time":"9:00 AM ET","case_number":"2024-010246-CA-01","address":"22552 SW 93 Psge","unit":null,"city":"Cutler Bay","zip":"33190","judgment":153529.23,"assessed_value":360163.0,"plaintiff_max_bid":null,"parcel_id":"36-6016-015-1490","case_type":"CA","lat":25.557490810138,"lng":-80.343132868956,"geocode_source":"census_addressbatch","zillow_url":"https://www.zillow.com/homedetails/22552-SW-93rd-Psge-Cutler-Bay-FL-33190/156513278_zpid/","zillow_url_type":"property","notes":"","property_group":"parcel:36-6016-015-1490","list_only":false},{"date":"2026-12-02","auction_time":"9:00 AM ET","case_number":"2025-016231-CA-01","address":"1121 Crandon Blvd D603","unit":"D603","city":"Key Biscayne","zip":"33149","judgment":99606.74,"assessed_value":884271.0,"plaintiff_max_bid":null,"parcel_id":"24-5204-010-3120","case_type":"CA","lat":25.683357721412,"lng":-80.158231009007,"geocode_source":"census_addressbatch","zillow_url":"https://www.zillow.com/homedetails/1121-Crandon-Blvd-APT-D603-Key-Biscayne-FL-33149/44032854_zpid/","zillow_url_type":"property","notes":"","property_group":"parcel:24-5204-010-3120","list_only":false},{"date":"2026-12-02","auction_time":"9:00 AM ET","case_number":"2025-016875-CA-01","address":"606 NW 107 Ave 9B","unit":"9B","city":"Miami","zip":"33172","judgment":14044.27,"assessed_value":73561.0,"plaintiff_max_bid":14600.0,"parcel_id":"30-4006-017-2590","case_type":"CA","lat":25.774934567264,"lng":-80.369578604852,"geocode_source":"census_addressbatch","zillow_url":"https://www.zillow.com/homedetails/606-NW-107th-Ave-APT-9B-Miami-FL-33172/44176614_zpid/","zillow_url_type":"property","notes":"","property_group":"parcel:30-4006-017-2590","list_only":false},{"date":"2026-12-02","auction_time":"9:00 AM ET","case_number":"2026-009540-CA-01","address":"2775 NE 187 St 524","unit":"524","city":"Aventura","zip":"33180","judgment":24071.22,"assessed_value":320495.0,"plaintiff_max_bid":null,"parcel_id":"28-2203-073-1530","case_type":"CA","lat":25.948529885335,"lng":-80.144967258185,"geocode_source":"census_addressbatch","zillow_url":"https://www.zillow.com/homedetails/2775-NE-187th-St-APT-524-Aventura-FL-33180/72561715_zpid/","zillow_url_type":"property","notes":"","property_group":"parcel:28-2203-073-1530","list_only":false},{"date":"2026-12-07","auction_time":"9:00 AM ET","case_number":"2016-002450-CA-01","address":"15357 SW 12 Ter","unit":null,"city":"Miami","zip":"33194","judgment":372260.06,"assessed_value":532002.0,"plaintiff_max_bid":null,"parcel_id":"30-4909-011-0380","case_type":"CA","lat":25.755063387373,"lng":-80.444342501566,"geocode_source":"census_addressbatch","zillow_url":"https://www.zillow.com/homedetails/15357-SW-12th-Ter-Miami-FL-33194/64477949_zpid/","zillow_url_type":"property","notes":"","property_group":"parcel:30-4909-011-0380","list_only":false},{"date":"2026-12-07","auction_time":"9:00 AM ET","case_number":"2018-006005-CA-01","address":"4330 NW 11 Ave","unit":null,"city":"Miami","zip":"33127","judgment":426656.01,"assessed_value":176259.0,"plaintiff_max_bid":null,"parcel_id":"01-3123-007-0050","case_type":"CA","lat":25.81534660401,"lng":-80.213779995834,"geocode_source":"census_addressbatch","zillow_url":"https://www.zillow.com/homedetails/4330-NW-11th-Ave-Miami-FL-33127/43811495_zpid/","zillow_url_type":"property","notes":"","property_group":"parcel:01-3123-007-0050","list_only":false},{"date":"2026-12-07","auction_time":"9:00 AM ET","case_number":"2019-011071-CA-01","address":"11305 SW 93 Ct","unit":null,"city":"Miami","zip":"33176","judgment":1341520.41,"assessed_value":686841.0,"plaintiff_max_bid":null,"parcel_id":"30-5009-018-0030","case_type":"CA","lat":25.664881103414,"lng":-80.345892476272,"geocode_source":"census_addressbatch","zillow_url":"https://www.zillow.com/homedetails/11305-SW-93rd-Ct-Miami-FL-33176/44283661_zpid/","zillow_url_type":"property","notes":"","property_group":"parcel:30-5009-018-0030","list_only":false},{"date":"2026-12-07","auction_time":"9:00 AM ET","case_number":"2019-028750-CA-01","address":"12488 SW 122 St","unit":null,"city":"Miami","zip":"33186","judgment":233626.3,"assessed_value":388132.0,"plaintiff_max_bid":null,"parcel_id":"30-5913-026-2770","case_type":"CA","lat":25.654634737535,"lng":-80.396851154578,"geocode_source":"census_addressbatch","zillow_url":"https://www.zillow.com/homedetails/12488-SW-122nd-St-Miami-FL-33186/60798125_zpid/","zillow_url_type":"property","notes":"","property_group":"parcel:30-5913-026-2770","list_only":false},{"date":"2026-12-07","auction_time":"9:00 AM ET","case_number":"2020-006208-CA-01","address":"6463 SW 128 Ct","unit":null,"city":"Miami","zip":"33183","judgment":261024.38,"assessed_value":98759.0,"plaintiff_max_bid":null,"parcel_id":"30-4926-053-0750","case_type":"CA","lat":25.708028090805,"lng":-80.401526781471,"geocode_source":"census_addressbatch","zillow_url":"https://www.zillow.com/homedetails/6463-SW-128th-Ct-Miami-FL-33183/44255315_zpid/","zillow_url_type":"property","notes":"","property_group":"parcel:30-4926-053-0750","list_only":false},{"date":"2026-12-07","auction_time":"9:00 AM ET","case_number":"2022-005589-CA-01","address":"1168 NW 41 St","unit":null,"city":"Miami","zip":"33127","judgment":327572.03,"assessed_value":260378.0,"plaintiff_max_bid":null,"parcel_id":"01-3123-020-0021","case_type":"CA","lat":25.813518206669,"lng":-80.215229124456,"geocode_source":"census_addressbatch","zillow_url":"https://www.zillow.com/homedetails/1168-NW-41st-St-Miami-FL-33127/43812215_zpid/","zillow_url_type":"property","notes":"","property_group":"parcel:01-3123-020-0021","list_only":false},{"date":"2026-12-07","auction_time":"9:00 AM ET","case_number":"2023-000769-CA-01","address":"9637 SW 147 Ct","unit":null,"city":"Miami","zip":"33196","judgment":458821.76,"assessed_value":120916.0,"plaintiff_max_bid":null,"parcel_id":"30-5904-002-1470","case_type":"CA","lat":25.676958560266,"lng":-80.433326411522,"geocode_source":"census_addressbatch","zillow_url":"https://www.zillow.com/homedetails/9637-SW-147th-Ct-Miami-FL-33196/44312873_zpid/","zillow_url_type":"property","notes":"","property_group":"parcel:30-5904-002-1470","list_only":false},{"date":"2026-12-07","auction_time":"9:00 AM ET","case_number":"2023-017462-CA-01","address":"11655 SW 112 Ave","unit":null,"city":"Miami","zip":"33176","judgment":671751.92,"assessed_value":456150.0,"plaintiff_max_bid":null,"parcel_id":"30-5007-021-0210","case_type":"CA","lat":25.660433141047,"lng":-80.374616056984,"geocode_source":"census_addressbatch","zillow_url":"https://www.zillow.com/homedetails/11655-SW-112th-Ave-Miami-FL-33176/44280330_zpid/","zillow_url_type":"property","notes":"","property_group":"parcel:30-5007-021-0210","list_only":false},{"date":"2026-12-07","auction_time":"9:00 AM ET","case_number":"2023-019446-CA-01","address":"21230 SW 127 Pl","unit":null,"city":"Miami","zip":"33177","judgment":28274.97,"assessed_value":517542.0,"plaintiff_max_bid":null,"parcel_id":"30-6911-023-0410","case_type":"CA","lat":25.569511035365,"lng":-80.398533147801,"geocode_source":"census_addressbatch","zillow_url":"https://www.zillow.com/homedetails/21230-SW-127th-Pl-Miami-FL-33177/338743246_zpid/","zillow_url_type":"property","notes":"","property_group":"parcel:30-6911-023-0410","list_only":false},{"date":"2026-12-07","auction_time":"9:00 AM ET","case_number":"2024-000409-CA-01","address":"20832 SW 125 Avenue Rd","unit":null,"city":"Miami","zip":"33177","judgment":459934.86,"assessed_value":97719.0,"plaintiff_max_bid":null,"parcel_id":"30-6912-040-0490","case_type":"CA","lat":25.572977593205,"lng":-80.395584284957,"geocode_source":"census_addressbatch","zillow_url":"https://www.zillow.com/homedetails/20832-SW-125-Avenue-Rd-Miami-FL-33177/44363680_zpid/","zillow_url_type":"property","notes":"","property_group":"parcel:30-6912-040-0490","list_only":false},{"date":"2026-12-07","auction_time":"9:00 AM ET","case_number":"2024-004333-CA-01","address":"10500 SW 126 St","unit":null,"city":"Miami","zip":"33176","judgment":916989.03,"assessed_value":1107826.0,"plaintiff_max_bid":null,"parcel_id":"30-5017-035-0050","case_type":"CA","lat":25.652004645354,"lng":-80.365245224321,"geocode_source":"census_addressbatch","zillow_url":"https://www.zillow.com/homedetails/10500-SW-126th-St-Miami-FL-33176/44286466_zpid/","zillow_url_type":"property","notes":"","property_group":"parcel:30-5017-035-0050","list_only":false},{"date":"2026-12-07","auction_time":"9:00 AM ET","case_number":"2024-009415-CA-01","address":"512 SE 33 Ter","unit":null,"city":"Homestead","zip":"33033","judgment":267267.49,"assessed_value":296840.0,"plaintiff_max_bid":null,"parcel_id":"10-7915-017-0100","case_type":"CA","lat":25.465609259925,"lng":-80.427649284627,"geocode_source":"census_addressbatch","zillow_url":"https://www.zillow.com/homedetails/512-SE-33rd-Ter-Homestead-FL-33033/83161077_zpid/","zillow_url_type":"property","notes":"","property_group":"parcel:10-7915-017-0100","list_only":false},{"date":"2026-12-07","auction_time":"9:00 AM ET","case_number":"2024-017581-CA-01","address":"11402 W 32 Ln","unit":null,"city":"Hialeah","zip":"33018","judgment":610711.33,"assessed_value":396150.0,"plaintiff_max_bid":null,"parcel_id":"04-2016-008-6800","case_type":"CA","lat":25.926735318026,"lng":-80.3515477755,"geocode_source":"census_addressbatch","zillow_url":"https://www.zillow.com/homedetails/11402-W-32nd-Ln-Hialeah-FL-33018/338741801_zpid/","zillow_url_type":"property","notes":"","property_group":"parcel:04-2016-008-6800","list_only":false},{"date":"2026-12-07","auction_time":"9:00 AM ET","case_number":"2024-020757-CA-01","address":"5540 NE 1 Ave","unit":null,"city":"Miami","zip":"33137","judgment":948770.94,"assessed_value":274869.0,"plaintiff_max_bid":null,"parcel_id":"01-3113-035-0050","case_type":"CA","lat":25.826578407809,"lng":-80.194251164752,"geocode_source":"census_addressbatch","zillow_url":"https://www.zillow.com/homedetails/5540-NE-1st-Ave-Miami-FL-33137/43807759_zpid/","zillow_url_type":"property","notes":"","property_group":"parcel:01-3113-035-0050","list_only":false},{"date":"2026-12-07","auction_time":"9:00 AM ET","case_number":"2025-006741-CA-01","address":"10015 NW 9 Street Cir 3-14","unit":"3-14","city":"Miami","zip":"33172","judgment":130350.15,"assessed_value":124876.0,"plaintiff_max_bid":null,"parcel_id":"30-3055-036-1120","case_type":"CA","lat":25.777553219917,"lng":-80.359847598757,"geocode_source":"census_addressbatch","zillow_url":"https://www.zillow.com/homes/10015-NW-9-Street-Cir-3-14,-Miami,-FL-33172_rb/","zillow_url_type":"search","notes":"","property_group":"parcel:30-3055-036-1120","list_only":false},{"date":"2026-12-07","auction_time":"9:00 AM ET","case_number":"2025-007516-CA-01","address":"16385 Biscayne Blvd 317","unit":"317","city":"North Miami Beach","zip":"33160","judgment":541764.49,"assessed_value":442563.0,"plaintiff_max_bid":null,"parcel_id":"07-2216-051-0610","case_type":"CA","lat":25.928624280861,"lng":-80.152817626579,"geocode_source":"census_addressbatch","zillow_url":"https://www.zillow.com/homedetails/16385-Biscayne-Blvd-UNIT-317-North-Miami-Beach-FL-33160/308908023_zpid/","zillow_url_type":"property","notes":"","property_group":"parcel:07-2216-051-0610","list_only":false},{"date":"2026-12-07","auction_time":"9:00 AM ET","case_number":"2025-009519-CA-01","address":"15067 SW 103 Ter 14112","unit":"14112","city":"Miami","zip":"33196","judgment":87804.89,"assessed_value":263538.0,"plaintiff_max_bid":null,"parcel_id":"30-5904-071-2390","case_type":"CA","lat":25.670525441531,"lng":-80.436564780504,"geocode_source":"census_addressbatch","zillow_url":"https://www.zillow.com/homedetails/15067-SW-103rd-Ter-APT-14112-Miami-FL-33196/70789054_zpid/","zillow_url_type":"property","notes":"","property_group":"parcel:30-5904-071-2390","list_only":false},{"date":"2026-12-07","auction_time":"9:00 AM ET","case_number":"2025-010025-CA-01","address":"1500 Ocean Dr 1201","unit":"1201","city":"Miami Beach","zip":"33139","judgment":3114294.01,"assessed_value":2965318.0,"plaintiff_max_bid":null,"parcel_id":"02-3234-118-0090","case_type":"CA","lat":25.788011055074964,"lng":-80.12890191583747,"geocode_source":"miamidade_md_locator","zillow_url":"https://www.zillow.com/homedetails/1500-Ocean-Dr-APT-1201-Miami-Beach-FL-33139/43902737_zpid/","zillow_url_type":"property","notes":"","property_group":"parcel:02-3234-118-0090","list_only":false},{"date":"2026-12-07","auction_time":"9:00 AM ET","case_number":"2025-010317-CA-01","address":"3051 NW 154 Ter","unit":null,"city":"Miami Gardens","zip":"33054","judgment":592786.83,"assessed_value":360894.0,"plaintiff_max_bid":null,"parcel_id":"34-2116-001-0140","case_type":"CA","lat":25.914717885301,"lng":-80.250835991852,"geocode_source":"census_addressbatch","zillow_url":"https://www.zillow.com/homedetails/3051-NW-154th-Ter-Miami-Gardens-FL-33054/44112743_zpid/","zillow_url_type":"property","notes":"","property_group":"parcel:34-2116-001-0140","list_only":false},{"date":"2026-12-07","auction_time":"9:00 AM ET","case_number":"2025-010432-CA-01","address":"601 NE 1 Ave 1602","unit":"1602","city":"Miami","zip":"33132","judgment":632035.52,"assessed_value":560000.0,"plaintiff_max_bid":null,"parcel_id":"01-4137-080-0090","case_type":"CA","lat":25.780032429084,"lng":-80.192085339141,"geocode_source":"census_addressbatch","zillow_url":"https://www.zillow.com/homedetails/601-NE-1st-Ave-UNIT-1602-Miami-FL-33132/442394617_zpid/","zillow_url_type":"property","notes":"","property_group":"parcel:01-4137-080-0090","list_only":false},{"date":"2026-12-07","auction_time":"9:00 AM ET","case_number":"2025-011701-CA-01","address":"11301 NW 6 Ave","unit":null,"city":"Miami","zip":"33168","judgment":380271.51,"assessed_value":425612.0,"plaintiff_max_bid":null,"parcel_id":"11-2136-021-1160","case_type":"CA","lat":25.878444697774,"lng":-80.208248377838,"geocode_source":"census_addressbatch","zillow_url":"https://www.zillow.com/homedetails/11301-NW-6th-Ave-Miami-Shores-FL-33168/92441725_zpid/","zillow_url_type":"property","notes":"","property_group":"parcel:11-2136-021-1160","list_only":false},{"date":"2026-12-07","auction_time":"9:00 AM ET","case_number":"2025-018833-CA-01","address":"475 Brickell Ave 2911","unit":"2911","city":"Miami","zip":"33131","judgment":608401.22,"assessed_value":414480.0,"plaintiff_max_bid":null,"parcel_id":"01-4138-147-4920","case_type":"CA","lat":25.768760014768,"lng":-80.189978715014,"geocode_source":"census_addressbatch","zillow_url":"https://www.zillow.com/homedetails/475-Brickell-Ave-APT-2911-Miami-FL-33131/92438440_zpid/","zillow_url_type":"property","notes":"","property_group":"parcel:01-4138-147-4920","list_only":false},{"date":"2026-12-07","auction_time":"9:00 AM ET","case_number":"2025-020936-CA-01","address":"24680 SW 119 Ct","unit":null,"city":"Miami","zip":"33032","judgment":419719.49,"assessed_value":343000.0,"plaintiff_max_bid":null,"parcel_id":"30-6924-007-3090","case_type":"CA","lat":25.538177409048,"lng":-80.384990619752,"geocode_source":"census_addressbatch","zillow_url":"https://www.zillow.com/homedetails/24680-SW-119th-Ct-Homestead-FL-33032/338743536_zpid/","zillow_url_type":"property","notes":"","property_group":"parcel:30-6924-007-3090","list_only":false},{"date":"2026-12-07","auction_time":"9:00 AM ET","case_number":"2025-021153-CA-01","address":"20210 NE 2 Ave V27","unit":"V27","city":"Miami","zip":"33179","judgment":59400.95,"assessed_value":110792.0,"plaintiff_max_bid":null,"parcel_id":"34-1136-036-0800","case_type":"CA","lat":25.958637074305,"lng":-80.198148837754,"geocode_source":"census_addressbatch","zillow_url":"https://www.zillow.com/homedetails/20210-NE-2nd-Ave-APT-V27-Miami-Gardens-FL-33179/62934592_zpid/","zillow_url_type":"property","notes":"","property_group":"parcel:34-1136-036-0800","list_only":false},{"date":"2026-12-07","auction_time":"9:00 AM ET","case_number":"2025-024674-CA-01","address":"24617 SW 117 Ave","unit":null,"city":"Homestead","zip":"33032","judgment":531046.86,"assessed_value":318000.0,"plaintiff_max_bid":null,"parcel_id":"30-6019-009-0300","case_type":"CA","lat":25.538763167923,"lng":-80.379994908098,"geocode_source":"census_addressbatch","zillow_url":"https://www.zillow.com/homedetails/24617-SW-117th-Ave-Homestead-FL-33032/70765117_zpid/","zillow_url_type":"property","notes":"","property_group":"parcel:30-6019-009-0300","list_only":false},{"date":"2026-12-07","auction_time":"9:00 AM ET","case_number":"2026-001248-CA-01","address":"14635 SW 45 St","unit":null,"city":"Miami","zip":"33175","judgment":452051.95,"assessed_value":303601.0,"plaintiff_max_bid":null,"parcel_id":"30-4922-028-0550","case_type":"CA","lat":25.725253913079,"lng":-80.431045099965,"geocode_source":"census_addressbatch","zillow_url":"https://www.zillow.com/homedetails/14635-SW-45th-St-Miami-FL-33175/44248149_zpid/","zillow_url_type":"property","notes":"","property_group":"parcel:30-4922-028-0550","list_only":false},{"date":"2026-12-07","auction_time":"9:00 AM ET","case_number":"2026-003721-CA-01","address":"11905 NE 2 Ave C301","unit":"C301","city":"North Miami","zip":"33161","judgment":145892.24,"assessed_value":146294.0,"plaintiff_max_bid":null,"parcel_id":"06-2230-059-1770","case_type":"CA","lat":25.884544222355,"lng":-80.194325246171,"geocode_source":"census_addressbatch","zillow_url":"https://www.zillow.com/homedetails/11905-NE-2nd-Ave-C301-North-Miami-FL-33161/43982978_zpid/","zillow_url_type":"property","notes":"","property_group":"parcel:06-2230-059-1770","list_only":false},{"date":"2026-12-07","auction_time":"9:00 AM ET","case_number":"2026-004209-CA-01","address":"398 NE 5 St 2805","unit":"2805","city":"Miami","zip":"33132","judgment":531826.29,"assessed_value":374462.0,"plaintiff_max_bid":null,"parcel_id":"01-4137-078-1510","case_type":"CA","lat":25.779102097144,"lng":-80.188887276927,"geocode_source":"census_addressbatch","zillow_url":"https://www.zillow.com/homedetails/398-NE-5th-St-UNIT-2805-Miami-FL-33132/2066392637_zpid/","zillow_url_type":"property","notes":"","property_group":"parcel:01-4137-078-1510","list_only":false},{"date":"2026-12-07","auction_time":"9:00 AM ET","case_number":"2026-005505-CA-01","address":"1790 NW 112 St","unit":null,"city":"Miami","zip":"33167","judgment":469039.19,"assessed_value":303014.0,"plaintiff_max_bid":null,"parcel_id":"30-2134-011-1530","case_type":"CA","lat":25.876461447166,"lng":-80.228216832143,"geocode_source":"census_addressbatch","zillow_url":"https://www.zillow.com/homedetails/1790-NW-112th-St-Miami-FL-33167/44119663_zpid/","zillow_url_type":"property","notes":"","property_group":"parcel:30-2134-011-1530","list_only":false},{"date":"2026-12-07","auction_time":"9:00 AM ET","case_number":"2026-006325-CA-01","address":"2649 SE 13 St","unit":null,"city":"Homestead","zip":"33035","judgment":322694.28,"assessed_value":292000.0,"plaintiff_max_bid":null,"parcel_id":"10-7921-028-5300","case_type":"CA","lat":25.458382607735,"lng":-80.437087213856,"geocode_source":"census_addressbatch","zillow_url":"https://www.zillow.com/homedetails/2649-SE-13th-St-Homestead-FL-33035/2062596925_zpid/","zillow_url_type":"property","notes":"","property_group":"parcel:10-7921-028-5300","list_only":false},{"date":"2026-12-07","auction_time":"9:00 AM ET","case_number":"2026-006551-CA-01","address":"1623 Collins Ave 620","unit":"620","city":"Miami Beach","zip":"33139","judgment":725806.92,"assessed_value":824324.0,"plaintiff_max_bid":725806.92,"parcel_id":"02-3234-066-1460","case_type":"CA","lat":25.790025040008,"lng":-80.130026949041,"geocode_source":"census_addressbatch","zillow_url":"https://www.zillow.com/homedetails/1623-Collins-Ave-APT-620-Miami-Beach-FL-33139/43901033_zpid/","zillow_url_type":"property","notes":"","property_group":"parcel:02-3234-066-1460","list_only":false},{"date":"2026-12-07","auction_time":"9:00 AM ET","case_number":"2026-010393-CA-01","address":"16561 NW 19 Ave","unit":null,"city":"Miami Gardens","zip":"33054","judgment":365055.2,"assessed_value":347201.0,"plaintiff_max_bid":null,"parcel_id":"34-2115-003-3180","case_type":"CA","lat":25.925448709215,"lng":-80.232868621842,"geocode_source":"census_addressbatch","zillow_url":"https://www.zillow.com/homedetails/16561-NW-19th-Ave-Miami-Gardens-FL-33054/44111549_zpid/","zillow_url_type":"property","notes":"","property_group":"parcel:34-2115-003-3180","list_only":false},{"date":"2026-12-07","auction_time":"9:00 AM ET","case_number":"2026-011512-CA-01","address":"18824 NW 46 Ave","unit":null,"city":"Miami Gardens","zip":"33055","judgment":62728.08,"assessed_value":34551.0,"plaintiff_max_bid":null,"parcel_id":"34-2105-016-0820","case_type":"CA","lat":25.944409190628,"lng":-80.276690186771,"geocode_source":"census_addressbatch","zillow_url":"https://www.zillow.com/homedetails/18824-NW-46th-Ave-Miami-Gardens-FL-33055/44098183_zpid/","zillow_url_type":"property","notes":"","property_group":"parcel:34-2105-016-0820","list_only":false},{"date":"2026-12-07","auction_time":"9:00 AM ET","case_number":"2026-012909-CA-01","address":"14903 SW 80 St 219","unit":"219","city":"Miami","zip":"33193","judgment":11376.55,"assessed_value":67062.0,"plaintiff_max_bid":null,"parcel_id":"30-4933-086-0510","case_type":"CA","lat":25.692101326558,"lng":-80.434034369417,"geocode_source":"census_addressbatch","zillow_url":"https://www.zillow.com/homedetails/14903-SW-80th-St-APT-219-Miami-FL-33193/44268143_zpid/","zillow_url_type":"property","notes":"","property_group":"parcel:30-4933-086-0510","list_only":false},{"date":"2026-12-08","auction_time":"9:00 AM ET","case_number":"2010-012099-CA-01","address":"825 Brickell Bay Dr 851","unit":"851","city":"Miami","zip":"33131","judgment":123202.73,"assessed_value":312539.0,"plaintiff_max_bid":null,"parcel_id":"01-4207-001-5000","case_type":"CA","lat":25.765684858616,"lng":-80.190740220371,"geocode_source":"census_addressbatch","zillow_url":"https://www.zillow.com/homedetails/825-Brickell-Bay-Dr-SUITE-851-Miami-FL-33131/43874228_zpid/","zillow_url_type":"property","notes":"","property_group":"parcel:01-4207-001-5000","list_only":false},{"date":"2026-12-08","auction_time":"9:00 AM ET","case_number":"2017-026871-CA-01","address":"7590 SW 127 Dr","unit":null,"city":"Miami","zip":"33183","judgment":605123.5,"assessed_value":533644.0,"plaintiff_max_bid":null,"parcel_id":"30-4935-002-0970","case_type":"CA","lat":25.696940486748,"lng":-80.400036711924,"geocode_source":"census_addressbatch","zillow_url":"https://www.zillow.com/homedetails/7590-SW-127th-Dr-Miami-FL-33183/44271670_zpid/","zillow_url_type":"property","notes":"","property_group":"parcel:30-4935-002-0970","list_only":false},{"date":"2026-12-08","auction_time":"9:00 AM ET","case_number":"2022-024443-CA-01","address":"1695 W 6 Ave","unit":null,"city":"Hialeah","zip":"33010","judgment":399428.36,"assessed_value":388773.0,"plaintiff_max_bid":null,"parcel_id":"04-3013-070-0010","case_type":"CA","lat":25.837014450444,"lng":-80.293908446444,"geocode_source":"census_addressbatch","zillow_url":"https://www.zillow.com/homedetails/1695-W-6th-Ave-Hialeah-FL-33010/43955339_zpid/","zillow_url_type":"property","notes":"","property_group":"parcel:04-3013-070-0010","list_only":false},{"date":"2026-12-08","auction_time":"9:00 AM ET","case_number":"2024-013420-CA-01","address":"8405 SW 182 Ter","unit":null,"city":"Palmetto Bay","zip":"33157","judgment":1392767.21,"assessed_value":1970057.0,"plaintiff_max_bid":null,"parcel_id":"33-5034-014-0390","case_type":"CA","lat":25.600547593913,"lng":-80.328473944933,"geocode_source":"census_addressbatch","zillow_url":"https://www.zillow.com/homedetails/8405-SW-182nd-Ter-Palmetto-Bay-FL-33157/44303925_zpid/","zillow_url_type":"property","notes":"","property_group":"parcel:33-5034-014-0390","list_only":false},{"date":"2026-12-08","auction_time":"9:00 AM ET","case_number":"2024-023827-CA-01","address":"20520 NW 15 Ave 122","unit":"122","city":"Miami Gardens","zip":"33169","judgment":105551.73,"assessed_value":125895.0,"plaintiff_max_bid":105551.73,"parcel_id":"34-1135-033-0110","case_type":"CA","lat":25.962971431794,"lng":-80.228168718169,"geocode_source":"census_addressbatch","zillow_url":"https://www.zillow.com/homedetails/20520-NW-15th-Ave-APT-122-Miami-Gardens-FL-33169/70791985_zpid/","zillow_url_type":"property","notes":"","property_group":"parcel:34-1135-033-0110","list_only":false},{"date":"2026-12-08","auction_time":"9:00 AM ET","case_number":"2025-008675-CA-01","address":"1769 NW 49 St","unit":null,"city":"Miami","zip":"33142","judgment":17200.0,"assessed_value":48204.0,"plaintiff_max_bid":null,"parcel_id":"01-3122-048-0130","case_type":"CA","lat":25.819847316667,"lng":-80.225746634941,"geocode_source":"census_addressbatch","zillow_url":"https://www.zillow.com/homedetails/1769-NW-49th-St-Miami-FL-33142/43810791_zpid/","zillow_url_type":"property","notes":"","property_group":"parcel:01-3122-048-0130","list_only":false},{"date":"2026-12-08","auction_time":"9:00 AM ET","case_number":"2025-013584-CA-01","address":"1010 NW 11 St 309","unit":"309","city":"Miami","zip":"33136","judgment":386830.34,"assessed_value":251373.0,"plaintiff_max_bid":null,"parcel_id":"01-3135-084-0420","case_type":"CA","lat":25.783982263601,"lng":-80.211374641257,"geocode_source":"census_addressbatch","zillow_url":"https://www.zillow.com/homedetails/1010-NW-11th-St-APT-309-Miami-FL-33136/62923390_zpid/","zillow_url_type":"property","notes":"","property_group":"parcel:01-3135-084-0420","list_only":false},{"date":"2026-12-08","auction_time":"9:00 AM ET","case_number":"2025-023890-CA-01","address":"3400 NE 192 St 602","unit":"602","city":"Aventura","zip":"33180","judgment":596359.29,"assessed_value":255272.0,"plaintiff_max_bid":null,"parcel_id":"28-2202-031-0250","case_type":"CA","lat":25.954484307667,"lng":-80.133689259024,"geocode_source":"census_addressbatch","zillow_url":"https://www.zillow.com/homedetails/3400-NE-192nd-St-APT-602-Aventura-FL-33180/44054268_zpid/","zillow_url_type":"property","notes":"","property_group":"parcel:28-2202-031-0250","list_only":false},{"date":"2026-12-08","auction_time":"9:00 AM ET","case_number":"2026-003662-CA-01","address":"18614 Bobolink Dr 18614","unit":"18614","city":"Miami","zip":"33015","judgment":33407.77,"assessed_value":272098.0,"plaintiff_max_bid":null,"parcel_id":"30-2002-013-0310","case_type":"CA","lat":25.942628893128,"lng":-80.31034223905,"geocode_source":"census_addressbatch","zillow_url":"https://www.zillow.com/homedetails/18614-Bobolink-Dr-18614-Hialeah-FL-33015/44075646_zpid/","zillow_url_type":"property","notes":"","property_group":"parcel:30-2002-013-0310","list_only":false},{"date":"2026-12-08","auction_time":"9:00 AM ET","case_number":"2026-007819-CA-01","address":"5921 SW 46 Ter","unit":null,"city":"Miami","zip":"33155","judgment":121268.95,"assessed_value":786589.0,"plaintiff_max_bid":null,"parcel_id":"30-4024-014-0530","case_type":"CA","lat":25.727779597298,"lng":-80.290755473951,"geocode_source":"census_addressbatch","zillow_url":"https://www.zillow.com/homedetails/5921-SW-46th-Ter-Miami-FL-33155/44208074_zpid/","zillow_url_type":"property","notes":"","property_group":"parcel:30-4024-014-0530","list_only":false},{"date":"2026-12-08","auction_time":"9:00 AM ET","case_number":"2026-008734-CA-01","address":"1785 Calais Dr 8","unit":"8","city":"Miami Beach","zip":"33141","judgment":328885.9,"assessed_value":216427.0,"plaintiff_max_bid":null,"parcel_id":"02-3210-026-0080","case_type":"CA","lat":25.853742874038,"lng":-80.139113497344,"geocode_source":"census_addressbatch","zillow_url":"https://www.zillow.com/homedetails/1785-Calais-Dr-8-Miami-Beach-FL-33141/43878348_zpid/","zillow_url_type":"property","notes":"","property_group":"parcel:02-3210-026-0080","list_only":false},{"date":"2026-12-09","auction_time":"9:00 AM ET","case_number":"2014-031949-CA-01","address":"12430 SW 185 St","unit":null,"city":"Miami","zip":"33177","judgment":295546.24,"assessed_value":260329.0,"plaintiff_max_bid":null,"parcel_id":"30-5936-004-0520","case_type":"CA","lat":25.596402366106,"lng":-80.393661669321,"geocode_source":"census_addressbatch","zillow_url":"https://www.zillow.com/homedetails/12430-SW-185th-St-Miami-FL-33177/44342711_zpid/","zillow_url_type":"property","notes":"","property_group":"parcel:30-5936-004-0520","list_only":false},{"date":"2026-12-09","auction_time":"9:00 AM ET","case_number":"2026-008568-CA-01","address":"1080 Brickell Ave 1509","unit":"1509","city":"Miami","zip":"33131","judgment":64804.0,"assessed_value":630734.0,"plaintiff_max_bid":null,"parcel_id":"01-4139-127-2900","case_type":"CA","lat":25.762735085598,"lng":-80.191666991681,"geocode_source":"census_addressbatch","zillow_url":"https://www.zillow.com/homedetails/1080-Brickell-Ave-UNIT-1509-Miami-FL-33131/241752646_zpid/","zillow_url_type":"property","notes":"","property_group":"parcel:01-4139-127-2900","list_only":false},{"date":"2026-12-14","auction_time":"9:00 AM ET","case_number":"2021-023892-CA-01","address":"20155 NE 38 Ct 201","unit":"201","city":"Aventura","zip":"33180","judgment":712666.0,"assessed_value":90000.0,"plaintiff_max_bid":null,"parcel_id":"28-1235-084-1230","case_type":"CA","lat":25.962718443168,"lng":-80.126118177235,"geocode_source":"census_addressbatch","zillow_url":"https://www.zillow.com/homes/20155-NE-38-Ct-201,-Aventura,-FL-33180_rb/","zillow_url_type":"search","notes":"","property_group":"parcel:28-1235-084-1230","list_only":false},{"date":"2026-12-14","auction_time":"9:00 AM ET","case_number":"2021-024047-CA-01","address":"6358 SW 42 St","unit":null,"city":"Miami","zip":"33155","judgment":572675.84,"assessed_value":571347.0,"plaintiff_max_bid":null,"parcel_id":"09-4024-030-0520","case_type":"CA","lat":25.732142863555,"lng":-80.297922735713,"geocode_source":"census_addressbatch","zillow_url":"https://www.zillow.com/homedetails/6358-SW-42nd-St-South-Miami-FL-33155/43997408_zpid/","zillow_url_type":"property","notes":"","property_group":"parcel:09-4024-030-0520","list_only":false},{"date":"2026-12-14","auction_time":"9:00 AM ET","case_number":"2022-023820-CA-01","address":"3597 Grand Ave","unit":null,"city":"Miami","zip":"33133","judgment":1660093.83,"assessed_value":578767.0,"plaintiff_max_bid":null,"parcel_id":"01-4121-007-3760","case_type":"CA","lat":25.727790495516,"lng":-80.251057755608,"geocode_source":"census_addressbatch","zillow_url":"https://www.zillow.com/homedetails/3597-Grand-Ave-Miami-FL-33133/155798256_zpid/","zillow_url_type":"property","notes":"","property_group":"parcel:01-4121-007-3760","list_only":false},{"date":"2026-12-14","auction_time":"9:00 AM ET","case_number":"2023-016753-CA-01","address":"230 174 St 1120","unit":"1120","city":"Sunny Isles Beach","zip":"33160","judgment":318530.2,"assessed_value":239349.0,"plaintiff_max_bid":null,"parcel_id":"31-2211-017-1890","case_type":"CA","lat":25.937031878291,"lng":-80.124783797124,"geocode_source":"census_addressbatch","zillow_url":"https://www.zillow.com/homedetails/230-174th-St-APT-1120-Sunny-Isles-Beach-FL-33160/44381312_zpid/","zillow_url_type":"property","notes":"","property_group":"parcel:31-2211-017-1890","list_only":false},{"date":"2026-12-14","auction_time":"9:00 AM ET","case_number":"2023-020600-CA-01","address":"5360 NW 180 Ter","unit":null,"city":"Miami Gardens","zip":"33055","judgment":506379.16,"assessed_value":369804.0,"plaintiff_max_bid":null,"parcel_id":"30-2107-005-2250","case_type":"CA","lat":25.937127679627,"lng":-80.288812596258,"geocode_source":"census_addressbatch","zillow_url":"https://www.zillow.com/homedetails/5360-NW-180th-Ter-Miami-Gardens-FL-33055/44102161_zpid/","zillow_url_type":"property","notes":"","property_group":"parcel:30-2107-005-2250","list_only":false},{"date":"2026-12-14","auction_time":"9:00 AM ET","case_number":"2023-028915-CA-01","address":"385 NE 129 St","unit":null,"city":"North Miami","zip":"33161","judgment":404439.83,"assessed_value":257598.0,"plaintiff_max_bid":null,"parcel_id":"06-2230-026-0290","case_type":"CA","lat":25.893779009533,"lng":-80.190985296215,"geocode_source":"census_addressbatch","zillow_url":"https://www.zillow.com/homedetails/385-NE-129th-St-North-Miami-FL-33161/43982335_zpid/","zillow_url_type":"property","notes":"","property_group":"parcel:06-2230-026-0290","list_only":false},{"date":"2026-12-14","auction_time":"9:00 AM ET","case_number":"2024-011629-CA-01","address":"11761 SW 243 St","unit":null,"city":"Miami","zip":"33032","judgment":486925.33,"assessed_value":387104.0,"plaintiff_max_bid":null,"parcel_id":"30-6924-001-0200","case_type":"CA","lat":25.541594676005,"lng":-80.38136478071,"geocode_source":"census_addressbatch","zillow_url":"https://www.zillow.com/homedetails/11761-SW-243rd-St-Homestead-FL-33032/72560643_zpid/","zillow_url_type":"property","notes":"","property_group":"parcel:30-6924-001-0200","list_only":false},{"date":"2026-12-14","auction_time":"9:00 AM ET","case_number":"2024-021064-CA-01","address":"3300 NE 192 St 409","unit":"409","city":"Aventura","zip":"33180","judgment":279440.76,"assessed_value":248062.0,"plaintiff_max_bid":null,"parcel_id":"28-2203-072-1580","case_type":"CA","lat":25.954239273337,"lng":-80.134662452986,"geocode_source":"census_addressbatch","zillow_url":"https://www.zillow.com/homedetails/3300-NE-192nd-St-APT-409-Aventura-FL-33180/72575080_zpid/","zillow_url_type":"property","notes":"","property_group":"parcel:28-2203-072-1580","list_only":false},{"date":"2026-12-14","auction_time":"9:00 AM ET","case_number":"2025-016463-CA-01","address":"2705 NW 30 Ave","unit":null,"city":"Miami","zip":"33142","judgment":238314.69,"assessed_value":217691.0,"plaintiff_max_bid":null,"parcel_id":"30-3128-008-0100","case_type":"CA","lat":25.800705689458,"lng":-80.243986747797,"geocode_source":"census_addressbatch","zillow_url":"https://www.zillow.com/homedetails/2705-NW-30th-Ave-Miami-FL-33142/44162668_zpid/","zillow_url_type":"property","notes":"","property_group":"parcel:30-3128-008-0100","list_only":false},{"date":"2026-12-14","auction_time":"9:00 AM ET","case_number":"2025-018678-CA-01","address":"7379 SW 162 Pl","unit":null,"city":"Miami","zip":"33193","judgment":402752.68,"assessed_value":161914.0,"plaintiff_max_bid":null,"parcel_id":"30-4932-027-0570","case_type":"CA","lat":25.697120066581,"lng":-80.455633238315,"geocode_source":"census_addressbatch","zillow_url":"https://www.zillow.com/homedetails/7379-SW-162nd-Pl-Miami-FL-33193/44263880_zpid/","zillow_url_type":"property","notes":"","property_group":"parcel:30-4932-027-0570","list_only":false},{"date":"2026-12-14","auction_time":"9:00 AM ET","case_number":"2025-019000-CA-01","address":"1047 SE 24 Ave","unit":null,"city":"Homestead","zip":"33035","judgment":472836.4,"assessed_value":270450.0,"plaintiff_max_bid":null,"parcel_id":"10-7921-029-2030","case_type":"CA","lat":25.460115779902,"lng":-80.443107808744,"geocode_source":"census_addressbatch","zillow_url":"https://www.zillow.com/homedetails/1047-SE-24th-Ave-Homestead-FL-33035/337202485_zpid/","zillow_url_type":"property","notes":"","property_group":"parcel:10-7921-029-2030","list_only":false},{"date":"2026-12-14","auction_time":"9:00 AM ET","case_number":"2025-022711-CA-01","address":"1881 NW 26 St","unit":null,"city":"Miami","zip":"33142","judgment":220385.25,"assessed_value":60371.0,"plaintiff_max_bid":null,"parcel_id":"01-3127-038-0180","case_type":"CA","lat":25.800235509664,"lng":-80.227359153015,"geocode_source":"census_addressbatch","zillow_url":"https://www.zillow.com/homedetails/1881-NW-26th-St-Miami-FL-33142/43818587_zpid/","zillow_url_type":"property","notes":"","property_group":"parcel:01-3127-038-0180","list_only":false},{"date":"2026-12-14","auction_time":"9:00 AM ET","case_number":"2025-027358-CC-23","address":"7910 Harbor Island Dr 1106","unit":"1106","city":"North Bay Village","zip":"33141","judgment":42593.49,"assessed_value":520146.0,"plaintiff_max_bid":null,"parcel_id":"23-3209-053-0530","case_type":"CC","lat":25.850179933247965,"lng":-80.15779891226305,"geocode_source":"miamidade_md_locator","zillow_url":"https://www.zillow.com/homedetails/7910-Harbor-Island-Dr-APT-1106-North-Bay-Village-FL-33141/79856460_zpid/","zillow_url_type":"property","notes":"Multiple auction records for this property: 2023-027169-CA-01 on 2026-12-01, 2025-027358-CC-23 on 2026-12-14. Address text differs across records: 7910 HARBOR ISLAND DR 1106 / 7910 HARBOR ISLAND DR 1106B.","property_group":"parcel:23-3209-053-0530","list_only":false},{"date":"2026-12-14","auction_time":"9:00 AM ET","case_number":"2025-187473-CC-25","address":"1021 NW 5 St","unit":null,"city":"Homestead","zip":"33034","judgment":12903.13,"assessed_value":250000.0,"plaintiff_max_bid":null,"parcel_id":"16-7823-008-1270","case_type":"CC","lat":25.458074860064,"lng":-80.483232653585,"geocode_source":"census_oneline","zillow_url":"https://www.zillow.com/homedetails/1021-NW-5th-St-Florida-City-FL-33034/464512377_zpid/","zillow_url_type":"property","notes":"","property_group":"parcel:16-7823-008-1270","list_only":false},{"date":"2026-12-14","auction_time":"9:00 AM ET","case_number":"2026-001678-CA-01","address":"1401 NE 191 St D204","unit":"D204","city":"Miami","zip":"33179","judgment":28781.26,"assessed_value":64295.0,"plaintiff_max_bid":null,"parcel_id":"30-2205-042-0240","case_type":"CA","lat":25.951261248976,"lng":-80.17304851313,"geocode_source":"census_addressbatch","zillow_url":"https://www.zillow.com/homedetails/1401-NE-191st-St-D204-Miami-FL-33179/44127367_zpid/","zillow_url_type":"property","notes":"","property_group":"parcel:30-2205-042-0240","list_only":false},{"date":"2026-12-14","auction_time":"9:00 AM ET","case_number":"2026-005277-CA-01","address":"11800 SW 18 St 210-4","unit":"210-4","city":"Miami","zip":"33175","judgment":67261.43,"assessed_value":81827.0,"plaintiff_max_bid":null,"parcel_id":"30-4912-046-1970","case_type":"CA","lat":25.751641704339,"lng":-80.387892645632,"geocode_source":"census_addressbatch","zillow_url":"https://www.zillow.com/homedetails/11800-SW-18th-St-APT-210-4-Miami-FL-33175/44236022_zpid/","zillow_url_type":"property","notes":"","property_group":"parcel:30-4912-046-1970","list_only":false},{"date":"2026-12-14","auction_time":"9:00 AM ET","case_number":"2026-005458-CA-01","address":"159 NE 6 St 4507","unit":"4507","city":"Miami","zip":"33132","judgment":459400.38,"assessed_value":407000.0,"plaintiff_max_bid":null,"parcel_id":"01-4137-079-1900","case_type":"CA","lat":25.780059807027,"lng":-80.191232246905,"geocode_source":"census_addressbatch","zillow_url":"https://www.zillow.com/homedetails/159-NE-6th-St-4507-Miami-FL-33132/462934946_zpid/","zillow_url_type":"property","notes":"","property_group":"parcel:01-4137-079-1900","list_only":false},{"date":"2026-12-14","auction_time":"9:00 AM ET","case_number":"2026-005628-CA-01","address":"1750 N Bayshore Dr 1508","unit":"1508","city":"Miami","zip":"33132","judgment":269534.67,"assessed_value":191007.0,"plaintiff_max_bid":null,"parcel_id":"01-3231-065-3150","case_type":"CA","lat":25.792476892752,"lng":-80.186668560587,"geocode_source":"census_addressbatch","zillow_url":"https://www.zillow.com/homedetails/1750-N-Bayshore-Dr-APT-1508-Miami-FL-33132/82419925_zpid/","zillow_url_type":"property","notes":"","property_group":"parcel:01-3231-065-3150","list_only":false},{"date":"2026-12-14","auction_time":"9:00 AM ET","case_number":"2026-006613-CA-01","address":"11430 SW 148 St","unit":null,"city":"Miami","zip":"33176","judgment":290146.34,"assessed_value":22800.0,"plaintiff_max_bid":290146.34,"parcel_id":"30-5019-015-1180","case_type":"CA","lat":25.630485957257,"lng":-80.379200047119,"geocode_source":"census_addressbatch","zillow_url":"https://www.zillow.com/homedetails/11430-SW-148th-St-Miami-FL-33176/44289674_zpid/","zillow_url_type":"property","notes":"","property_group":"parcel:30-5019-015-1180","list_only":false},{"date":"2026-12-14","auction_time":"9:00 AM ET","case_number":"2026-007519-CA-01","address":"11111 Biscayne Blvd 14G","unit":"14G","city":"Miami","zip":"33181","judgment":277711.19,"assessed_value":235022.0,"plaintiff_max_bid":277711.19,"parcel_id":"30-2232-053-1060","case_type":"CA","lat":25.87955273992,"lng":-80.167328087668,"geocode_source":"census_addressbatch","zillow_url":"https://www.zillow.com/homedetails/11111-Biscayne-Blvd-14G-Miami-FL-33181/44137457_zpid/","zillow_url_type":"property","notes":"","property_group":"parcel:30-2232-053-1060","list_only":false},{"date":"2026-12-14","auction_time":"9:00 AM ET","case_number":"2026-008631-CA-01","address":"20401 NW 4 Ave","unit":null,"city":"Miami Gardens","zip":"33169","judgment":329699.58,"assessed_value":211946.0,"plaintiff_max_bid":null,"parcel_id":"34-1136-002-1260","case_type":"CA","lat":25.962531991486,"lng":-80.209838640206,"geocode_source":"census_addressbatch","zillow_url":"https://www.zillow.com/homedetails/20401-NW-4th-Ave-Miami-Gardens-FL-33169/44065162_zpid/","zillow_url_type":"property","notes":"","property_group":"parcel:34-1136-002-1260","list_only":false},{"date":"2026-12-14","auction_time":"9:00 AM ET","case_number":"2026-009802-CA-01","address":null,"unit":null,"city":null,"zip":null,"judgment":353386.43,"assessed_value":null,"plaintiff_max_bid":null,"parcel_id":"MULTIPLE PARCELS","case_type":"CA","lat":null,"lng":null,"geocode_source":null,"zillow_url":null,"zillow_url_type":null,"notes":"List-only: the county calendar has no street address (MULTIPLE PARCELS). No map pin.","property_group":"2026-009802-CA-01","list_only":true},{"date":"2026-12-14","auction_time":"9:00 AM ET","case_number":"2026-011062-CA-01","address":"9920 SW 231 Ln","unit":null,"city":"Miami","zip":"33190","judgment":471761.81,"assessed_value":323000.0,"plaintiff_max_bid":null,"parcel_id":"30-6017-026-1420","case_type":"CA","lat":25.552024285142,"lng":-80.352270656857,"geocode_source":"census_addressbatch","zillow_url":"https://www.zillow.com/homedetails/9920-SW-231st-Ln-Miami-FL-33190/343002368_zpid/","zillow_url_type":"property","notes":"","property_group":"parcel:30-6017-026-1420","list_only":false},{"date":"2026-12-15","auction_time":"9:00 AM ET","case_number":"2025-017350-CA-01","address":"1210 Kasim St","unit":null,"city":"Opa-Locka","zip":"33054","judgment":435229.83,"assessed_value":304740.0,"plaintiff_max_bid":null,"parcel_id":"08-2121-002-3120","case_type":"CA","lat":25.910731903464,"lng":-80.247850632474,"geocode_source":"census_addressbatch","zillow_url":"https://www.zillow.com/homedetails/1210-Kasim-St-Opa-Locka-FL-33054/43995367_zpid/","zillow_url_type":"property","notes":"","property_group":"parcel:08-2121-002-3120","list_only":false},{"date":"2026-12-15","auction_time":"9:00 AM ET","case_number":"2025-136719-CC-23","address":"5300 NW 87 Ave 1406","unit":"1406","city":"Doral","zip":"33178","judgment":38520.72,"assessed_value":90012.0,"plaintiff_max_bid":null,"parcel_id":"35-3021-020-2140","case_type":"CC","lat":25.819840473492,"lng":-80.33770961728,"geocode_source":"census_addressbatch","zillow_url":"https://www.zillow.com/homedetails/5300-NW-87th-Ave-1406-Doral-FL-33178/103440005_zpid/","zillow_url_type":"property","notes":"","property_group":"parcel:35-3021-020-2140","list_only":false},{"date":"2026-12-15","auction_time":"9:00 AM ET","case_number":"2026-004414-CA-01","address":"1614 N Goldeneye Ln","unit":null,"city":"Homestead","zip":"33035","judgment":566264.02,"assessed_value":430430.0,"plaintiff_max_bid":null,"parcel_id":"10-7920-002-0630","case_type":"CA","lat":25.458017769105,"lng":-80.455026809441,"geocode_source":"census_addressbatch","zillow_url":"https://www.zillow.com/homedetails/1614-N-Goldeneye-Ln-Homestead-FL-33035/44005068_zpid/","zillow_url_type":"property","notes":"","property_group":"parcel:10-7920-002-0630","list_only":false},{"date":"2026-12-16","auction_time":"9:00 AM ET","case_number":"2026-000946-CA-01","address":"4731 NW 196 Ter","unit":null,"city":"Miami","zip":"33055","judgment":208102.29,"assessed_value":106723.0,"plaintiff_max_bid":null,"parcel_id":"30-2106-008-0160","case_type":"CA","lat":25.952001542807,"lng":-80.278738849788,"geocode_source":"census_addressbatch","zillow_url":"https://www.zillow.com/homedetails/4731-NW-196th-Ter-Opa-Locka-FL-33055/44099285_zpid/","zillow_url_type":"property","notes":"","property_group":"parcel:30-2106-008-0160","list_only":false}];
+    const GABLES_RING = [[-80.3013,25.63736],[-80.30127,25.63634],[-80.30123,25.63554],[-80.3012,25.63453],[-80.30119,25.63422],[-80.30106,25.63422],[-80.29802,25.63432],[-80.29802,25.63416],[-80.29801,25.63377],[-80.29785,25.63377],[-80.29703,25.6338],[-80.2947,25.63387],[-80.29343,25.63391],[-80.29304,25.63392],[-80.29303,25.63375],[-80.29303,25.63367],[-80.29293,25.63147],[-80.29289,25.6306],[-80.29289,25.63042],[-80.29288,25.6302],[-80.29274,25.63018],[-80.2925,25.63019],[-80.29178,25.63021],[-80.29174,25.63021],[-80.29168,25.63022],[-80.29161,25.63022],[-80.29158,25.63021],[-80.29109,25.63022],[-80.2891,25.63026],[-80.28905,25.63026],[-80.28798,25.63028],[-80.28788,25.63028],[-80.28387,25.63031],[-80.28298,25.63033],[-80.28297,25.63028],[-80.28287,25.62518],[-80.28295,25.62452],[-80.28318,25.62252],[-80.27851,25.62144],[-80.2721,25.61995],[-80.24977,25.61579],[-80.24865,25.61558],[-80.22634,25.61133],[-80.21933,25.60999],[-80.21899,25.61132],[-80.21725,25.6182],[-80.2155,25.62514],[-80.21545,25.62538],[-80.21349,25.6344],[-80.21178,25.64231],[-80.20862,25.65687],[-80.20854,25.6572],[-80.19563,25.70984],[-80.22227,25.70958],[-80.23762,25.70957],[-80.23769,25.70956],[-80.24776,25.70952],[-80.24845,25.7095],[-80.25281,25.70933],[-80.25322,25.70928],[-80.2535,25.70927],[-80.25621,25.70917],[-80.25667,25.70916],[-80.25674,25.70916],[-80.25693,25.70915],[-80.25704,25.70914],[-80.2571,25.70916],[-80.25956,25.70908],[-80.261,25.70904],[-80.26101,25.70948],[-80.26102,25.70973],[-80.26104,25.71039],[-80.26106,25.71116],[-80.26108,25.71191],[-80.2611,25.71267],[-80.26113,25.71338],[-80.26116,25.71415],[-80.26119,25.71491],[-80.26121,25.71538],[-80.26121,25.71563],[-80.26125,25.71648],[-80.26126,25.71709],[-80.26127,25.71733],[-80.26131,25.71821],[-80.26134,25.71905],[-80.26137,25.71994],[-80.26141,25.72079],[-80.26145,25.72148],[-80.26146,25.72177],[-80.26148,25.72221],[-80.2615,25.72268],[-80.26152,25.72291],[-80.26155,25.72361],[-80.26159,25.72435],[-80.26161,25.72483],[-80.25949,25.72493],[-80.25929,25.72494],[-80.2585,25.72498],[-80.25866,25.72745],[-80.25768,25.72748],[-80.25567,25.72755],[-80.25569,25.72819],[-80.25572,25.7288],[-80.25574,25.7294],[-80.25578,25.73007],[-80.25582,25.73062],[-80.25584,25.73091],[-80.25587,25.73129],[-80.25587,25.73188],[-80.25587,25.73201],[-80.25587,25.73222],[-80.2569,25.73221],[-80.25792,25.73218],[-80.25797,25.73309],[-80.25803,25.73492],[-80.2581,25.73678],[-80.25817,25.73863],[-80.2572,25.73867],[-80.25618,25.7387],[-80.25619,25.73905],[-80.25622,25.73981],[-80.25621,25.74055],[-80.2562,25.74132],[-80.25623,25.74201],[-80.25625,25.74239],[-80.25487,25.74245],[-80.25444,25.74247],[-80.25431,25.74247],[-80.25432,25.74255],[-80.25433,25.74276],[-80.25433,25.74299],[-80.25437,25.74381],[-80.25438,25.74421],[-80.2544,25.74456],[-80.25441,25.74485],[-80.25441,25.74503],[-80.25443,25.74537],[-80.25445,25.74581],[-80.25446,25.74614],[-80.25448,25.74657],[-80.2545,25.74707],[-80.25451,25.74734],[-80.25454,25.74806],[-80.25457,25.74891],[-80.25457,25.74986],[-80.2546,25.75158],[-80.25464,25.75247],[-80.25474,25.75332],[-80.25471,25.75404],[-80.25476,25.75522],[-80.2548,25.75603],[-80.2548,25.75658],[-80.25481,25.75673],[-80.25483,25.75725],[-80.2549,25.75805],[-80.25491,25.75835],[-80.25493,25.75884],[-80.25494,25.75913],[-80.25495,25.75962],[-80.25497,25.7599],[-80.25498,25.76032],[-80.25499,25.76065],[-80.255,25.76102],[-80.25502,25.76142],[-80.25505,25.76219],[-80.25508,25.763],[-80.25514,25.76469],[-80.25517,25.76556],[-80.25518,25.76609],[-80.25522,25.76691],[-80.25525,25.76747],[-80.25526,25.76767],[-80.25529,25.7682],[-80.25531,25.76887],[-80.25532,25.76917],[-80.25533,25.76953],[-80.25536,25.77003],[-80.25519,25.77007],[-80.25441,25.77008],[-80.25445,25.77103],[-80.25445,25.77114],[-80.25445,25.77139],[-80.25415,25.7714],[-80.25415,25.77144],[-80.25417,25.77185],[-80.25456,25.77184],[-80.25485,25.77184],[-80.25483,25.77138],[-80.25545,25.77136],[-80.25544,25.771],[-80.25541,25.77064],[-80.25846,25.77056],[-80.25846,25.77023],[-80.25842,25.76912],[-80.25841,25.76815],[-80.25941,25.76813],[-80.25939,25.76781],[-80.25922,25.76457],[-80.25961,25.76455],[-80.26085,25.76451],[-80.26126,25.7645],[-80.26116,25.76224],[-80.26111,25.76124],[-80.261,25.759],[-80.26097,25.75823],[-80.26097,25.75815],[-80.26098,25.75807],[-80.26095,25.75718],[-80.2609,25.75623],[-80.26295,25.7562],[-80.26296,25.75642],[-80.26298,25.75716],[-80.26502,25.75709],[-80.2671,25.75702],[-80.26922,25.75695],[-80.27084,25.75689],[-80.27122,25.75688],[-80.27123,25.75723],[-80.27126,25.75792],[-80.27127,25.75861],[-80.2713,25.7593],[-80.27132,25.76],[-80.27134,25.76053],[-80.27135,25.76068],[-80.27137,25.7613],[-80.27139,25.76203],[-80.2714,25.76235],[-80.27037,25.76239],[-80.27045,25.7642],[-80.27065,25.7642],[-80.27083,25.76419],[-80.27146,25.76417],[-80.2726,25.76412],[-80.27332,25.76409],[-80.27351,25.7641],[-80.27406,25.76407],[-80.27481,25.76403],[-80.27561,25.76401],[-80.27629,25.76399],[-80.27705,25.76395],[-80.27776,25.76393],[-80.27829,25.76393],[-80.27926,25.76389],[-80.27966,25.76387],[-80.28066,25.76382],[-80.28086,25.76381],[-80.28175,25.76379],[-80.28228,25.76377],[-80.28307,25.76373],[-80.2838,25.76371],[-80.28562,25.76365],[-80.28582,25.76364],[-80.28672,25.7636],[-80.28785,25.76356],[-80.28783,25.76278],[-80.2878,25.76211],[-80.28777,25.76135],[-80.28776,25.76102],[-80.28774,25.76063],[-80.28771,25.75995],[-80.28769,25.75923],[-80.28766,25.7587],[-80.28764,25.75789],[-80.28761,25.75717],[-80.28758,25.75662],[-80.28757,25.75629],[-80.28752,25.75487],[-80.28748,25.7538],[-80.28747,25.75369],[-80.28742,25.75231],[-80.28738,25.75115],[-80.28738,25.75042],[-80.28727,25.74843],[-80.28717,25.74658],[-80.28713,25.74568],[-80.28707,25.74471],[-80.28702,25.74386],[-80.28699,25.74311],[-80.28696,25.74238],[-80.28694,25.74211],[-80.28692,25.74162],[-80.2869,25.74127],[-80.28687,25.74087],[-80.28684,25.74014],[-80.28683,25.7399],[-80.28679,25.73929],[-80.28677,25.73899],[-80.28676,25.73864],[-80.28675,25.73856],[-80.28675,25.73843],[-80.28673,25.7381],[-80.28668,25.73723],[-80.28665,25.7364],[-80.28661,25.73578],[-80.28659,25.73549],[-80.28656,25.73482],[-80.28654,25.73444],[-80.28652,25.73404],[-80.28646,25.73338],[-80.28644,25.73315],[-80.28642,25.73241],[-80.28642,25.73239],[-80.28641,25.73216],[-80.28641,25.73163],[-80.2864,25.73122],[-80.28639,25.73086],[-80.28637,25.73009],[-80.28634,25.72938],[-80.2863,25.72864],[-80.28627,25.72797],[-80.28625,25.72726],[-80.28622,25.72648],[-80.28617,25.72574],[-80.28615,25.72499],[-80.28614,25.72475],[-80.28612,25.72438],[-80.28612,25.72423],[-80.28611,25.72369],[-80.2861,25.72351],[-80.28607,25.72303],[-80.28605,25.72275],[-80.28605,25.72272],[-80.28606,25.72225],[-80.28604,25.72201],[-80.28601,25.72126],[-80.28599,25.72084],[-80.28598,25.72053],[-80.28595,25.71978],[-80.28592,25.71893],[-80.28589,25.71816],[-80.28587,25.71747],[-80.28584,25.71673],[-80.2858,25.71602],[-80.28579,25.71532],[-80.28577,25.71461],[-80.28574,25.7139],[-80.28571,25.71316],[-80.28569,25.71257],[-80.28567,25.71174],[-80.28565,25.71096],[-80.28562,25.70991],[-80.28557,25.70933],[-80.28555,25.7086],[-80.28554,25.70828],[-80.28555,25.70806],[-80.28554,25.70792],[-80.28553,25.70785],[-80.28552,25.70751],[-80.28548,25.70657],[-80.28545,25.70594],[-80.28543,25.70524],[-80.2854,25.70444],[-80.28445,25.70448],[-80.28359,25.70452],[-80.28269,25.70456],[-80.28214,25.70459],[-80.28176,25.7046],[-80.28108,25.70462],[-80.28079,25.70464],[-80.2799,25.70467],[-80.27923,25.7047],[-80.27924,25.70493],[-80.27926,25.70532],[-80.27926,25.70546],[-80.27905,25.70547],[-80.27721,25.70554],[-80.27721,25.70539],[-80.27721,25.705],[-80.27721,25.70478],[-80.2764,25.70481],[-80.27559,25.70484],[-80.2748,25.70488],[-80.27401,25.70491],[-80.2731,25.70495],[-80.27218,25.70499],[-80.27205,25.70499],[-80.27201,25.70311],[-80.27104,25.70313],[-80.27108,25.70488],[-80.27103,25.70503],[-80.2706,25.70505],[-80.27005,25.70507],[-80.26982,25.70508],[-80.26903,25.70512],[-80.26822,25.70514],[-80.26745,25.70515],[-80.26696,25.70518],[-80.2669,25.70356],[-80.26691,25.70348],[-80.26691,25.70339],[-80.26688,25.70237],[-80.26831,25.70231],[-80.26835,25.70344],[-80.26839,25.70454],[-80.26901,25.70452],[-80.26896,25.70322],[-80.2689,25.70173],[-80.26889,25.70139],[-80.26889,25.70088],[-80.26884,25.70022],[-80.26883,25.69948],[-80.26878,25.69764],[-80.26874,25.69679],[-80.26868,25.69572],[-80.26867,25.69498],[-80.26865,25.6943],[-80.26859,25.69316],[-80.26859,25.69243],[-80.26939,25.69095],[-80.26977,25.69039],[-80.26992,25.69015],[-80.27259,25.69006],[-80.2734,25.69003],[-80.27578,25.68995],[-80.27598,25.68994],[-80.27666,25.68992],[-80.27867,25.68984],[-80.27975,25.6898],[-80.28027,25.68978],[-80.28084,25.68976],[-80.28422,25.68969],[-80.28447,25.68968],[-80.28486,25.68967],[-80.28485,25.68931],[-80.28484,25.68906],[-80.2847,25.68894],[-80.28469,25.68878],[-80.28466,25.68874],[-80.28464,25.68862],[-80.28463,25.68845],[-80.2846,25.68796],[-80.28458,25.68701],[-80.28456,25.68655],[-80.28451,25.68535],[-80.2845,25.68506],[-80.28449,25.68484],[-80.28449,25.68457],[-80.28448,25.68449],[-80.28448,25.68437],[-80.28446,25.68409],[-80.28445,25.68348],[-80.28445,25.68343],[-80.28444,25.68338],[-80.28442,25.68272],[-80.2844,25.68236],[-80.2844,25.68217],[-80.2844,25.6819],[-80.28439,25.68177],[-80.2844,25.68165],[-80.28437,25.68106],[-80.28437,25.68097],[-80.28437,25.68065],[-80.28437,25.68062],[-80.28435,25.68038],[-80.28433,25.68002],[-80.28433,25.6797],[-80.28432,25.6796],[-80.28431,25.67937],[-80.28432,25.6793],[-80.28433,25.6792],[-80.28432,25.6789],[-80.28431,25.67867],[-80.2843,25.67856],[-80.28429,25.67834],[-80.2843,25.67823],[-80.28429,25.6776],[-80.28428,25.6774],[-80.28426,25.67722],[-80.28426,25.67692],[-80.28424,25.67685],[-80.28424,25.67668],[-80.28422,25.67621],[-80.28422,25.67573],[-80.28423,25.67549],[-80.28421,25.67542],[-80.28419,25.67523],[-80.28418,25.67485],[-80.28418,25.67478],[-80.28417,25.67469],[-80.28416,25.67456],[-80.28416,25.6744],[-80.28414,25.67401],[-80.28415,25.67374],[-80.28414,25.67366],[-80.28414,25.67344],[-80.28412,25.67277],[-80.28412,25.6726],[-80.2841,25.67254],[-80.28405,25.67137],[-80.28406,25.67065],[-80.28403,25.67047],[-80.28401,25.67039],[-80.284,25.6703],[-80.28399,25.67012],[-80.28396,25.67003],[-80.28391,25.66987],[-80.28388,25.66983],[-80.28388,25.66979],[-80.28388,25.6697],[-80.28379,25.66965],[-80.28377,25.66956],[-80.28381,25.66952],[-80.28383,25.6695],[-80.28383,25.66948],[-80.28377,25.66944],[-80.28371,25.6693],[-80.28364,25.66912],[-80.28357,25.66903],[-80.28356,25.66899],[-80.28354,25.66897],[-80.28353,25.66892],[-80.28349,25.66889],[-80.28344,25.66883],[-80.28343,25.6688],[-80.28346,25.66878],[-80.28346,25.66874],[-80.28345,25.66871],[-80.28338,25.66868],[-80.28329,25.66864],[-80.2831,25.66853],[-80.28286,25.66837],[-80.28271,25.66825],[-80.28269,25.66822],[-80.28265,25.66816],[-80.28254,25.66812],[-80.28242,25.66805],[-80.28225,25.66793],[-80.28194,25.66771],[-80.28189,25.66768],[-80.2814,25.66736],[-80.2809,25.66699],[-80.28071,25.66683],[-80.28064,25.66678],[-80.28044,25.66665],[-80.28022,25.66646],[-80.27994,25.66629],[-80.27992,25.66627],[-80.27992,25.66625],[-80.27989,25.66622],[-80.27977,25.66615],[-80.27979,25.66609],[-80.27984,25.66592],[-80.27992,25.66572],[-80.28003,25.66551],[-80.28009,25.66541],[-80.28019,25.66523],[-80.28034,25.66503],[-80.2805,25.66484],[-80.28069,25.66466],[-80.28087,25.66449],[-80.28109,25.66434],[-80.28118,25.66428],[-80.28144,25.66412],[-80.28152,25.66408],[-80.28176,25.66399],[-80.28202,25.6639],[-80.28218,25.66386],[-80.28234,25.66383],[-80.28261,25.66378],[-80.28287,25.66376],[-80.28393,25.66376],[-80.28396,25.66429],[-80.29006,25.66414],[-80.29004,25.66361],[-80.29002,25.66262],[-80.29002,25.6619],[-80.29002,25.66187],[-80.28871,25.6619],[-80.28871,25.66179],[-80.28868,25.66093],[-80.28807,25.66093],[-80.28807,25.65996],[-80.28658,25.66],[-80.28535,25.66002],[-80.28383,25.66004],[-80.28381,25.65918],[-80.28375,25.65685],[-80.28379,25.65639],[-80.28382,25.65613],[-80.28384,25.65584],[-80.28403,25.65531],[-80.28427,25.6547],[-80.28457,25.65414],[-80.28493,25.65357],[-80.28557,25.65261],[-80.28364,25.65264],[-80.2836,25.65147],[-80.2836,25.65041],[-80.28355,25.64935],[-80.28353,25.6485],[-80.28347,25.6464],[-80.28346,25.64572],[-80.28345,25.6453],[-80.28443,25.64528],[-80.28487,25.64528],[-80.28533,25.64527],[-80.28626,25.64524],[-80.28716,25.64522],[-80.28908,25.64511],[-80.28916,25.6451],[-80.28927,25.6451],[-80.28953,25.64509],[-80.28958,25.64509],[-80.28999,25.64508],[-80.29004,25.64508],[-80.29008,25.64508],[-80.29027,25.64507],[-80.29049,25.64507],[-80.29063,25.64506],[-80.2906,25.64401],[-80.2906,25.64396],[-80.29059,25.64356],[-80.2901,25.64328],[-80.29004,25.64324],[-80.28919,25.64274],[-80.29194,25.63866],[-80.29632,25.63863],[-80.29634,25.63863],[-80.29639,25.63863],[-80.29645,25.63852],[-80.29672,25.63802],[-80.29698,25.63744],[-80.29699,25.63744],[-80.29714,25.63743],[-80.3013,25.63736]];
+    const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const cardsEl = document.getElementById("cards");
+    const emptyEl = document.getElementById("empty");
+    const countEl = document.getElementById("count");
+    const mapNoteEl = document.getElementById("map-note");
+    const detailEl = document.getElementById("detail");
+    const notesEl = document.getElementById("notes");
+    const resetBtn = document.getElementById("reset");
+
+    const GROUPS = (function buildGroups() {
+      const order = new Map();
+      const grouped = new Map();
+      AUCTIONS.forEach((item, index) => {
+        const key = item.property_group || item.case_number;
+        if (!grouped.has(key)) {
+          grouped.set(key, { id: key, cases: [], order: index });
+          order.set(key, index);
+        }
+        grouped.get(key).cases.push(item);
+      });
+      return [...grouped.values()];
+    }());
+
+    let selectedId = null;
+    let hoverId = null;
+    let visible = [];
+    let markerById = new Map();
+    let map = null;
+    let cluster = null;
+    let gablesLayer = null;
+
+    function esc(value) {
+      return String(value == null ? "" : value).replace(/[&<>"']/g, (ch) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[ch]));
+    }
+
+    function byId(id) {
+      return visible.find((group) => group.id === id) || GROUPS.find((group) => group.id === id);
+    }
+
+    function money(n) {
+      if (n == null || Number.isNaN(Number(n))) return "Not published";
+      return Number(n).toLocaleString("en-US", {
+        style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 2
+      });
+    }
+
+    function bidText(n) {
+      return n == null ? "Hidden" : money(n);
+    }
+
+    function compactUSD(n) {
+      if (n == null || !Number.isFinite(Number(n))) return "Not published";
+      const abs = Math.abs(Number(n));
+      if (abs === 0) return "$0";
+      if (abs >= 1000000) {
+        const millions = Math.round((abs / 1000000) * 100) / 100;
+        return "$" + millions.toFixed(2).replace(/\.?0+$/, "") + "M";
+      }
+      if (abs < 10000) {
+        const thousands = Math.round((abs / 1000) * 10) / 10;
+        return "$" + String(thousands).replace(/\.0$/, "") + "K";
+      }
+      return "$" + Math.round(abs / 1000).toLocaleString("en-US") + "K";
+    }
+
+    function formatWhen(item) {
+      const parts = item.date.split("-").map(Number);
+      const stamp = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2]));
+      return DAYS[stamp.getUTCDay()] + ", " + MONTHS[parts[1] - 1] + " " + parts[2] + ", " + parts[0] + ", " + item.auction_time;
+    }
+
+    function shortDate(iso) {
+      const parts = iso.split("-").map(Number);
+      return MONTHS[parts[1] - 1] + " " + parts[2] + ", " + parts[0];
+    }
+
+    function calendarUrl(iso) {
+      const parts = iso.split("-");
+      return "https://miamidade.realforeclose.com/index.cfm?zaction=AUCTION&Zmethod=PREVIEW&AUCTIONDATE=" + parts[1] + "/" + parts[2] + "/" + parts[0];
+    }
+
+    function addressLine(item) {
+      if (!item.address && !item.city && !item.zip) return "Not published";
+      let street = item.address || "Address not published";
+      if (item.unit && street.indexOf(String(item.unit)) === -1) street += ", unit " + item.unit;
+      if (item.city && item.zip) return street + ", " + item.city + ", FL " + item.zip;
+      if (item.city) return street + ", " + item.city + ", FL";
+      if (item.zip) return street + ", FL " + item.zip;
+      return street;
+    }
+
+    function headlineJudgment(group) {
+      return Math.max.apply(null, group.shown.map((item) => Number(item.judgment)));
+    }
+
+    function headlineAssessed(group) {
+      const values = group.shown.map((item) => item.assessed_value).filter((value) => value != null);
+      if (!values.length) return null;
+      return Math.max.apply(null, values.map(Number));
+    }
+
+    function pinKind(group) {
+      const types = new Set(group.shown.map((item) => item.case_type));
+      if (types.has("CA") && types.has("CC")) return "mixed";
+      if (types.has("CC")) return "cc";
+      return "ca";
+    }
+
+    function hasLocation(group) {
+      return group.lat != null && group.lng != null;
+    }
+
+    function readFilters() {
+      return {
+        date: document.getElementById("auction-date").value,
+        city: document.getElementById("city").value,
+        maxPrice: document.getElementById("max-price").value ? Number(document.getElementById("max-price").value) : Infinity,
+        sort: document.getElementById("sort").value
+      };
+    }
+
+    function casePasses(item, filters) {
+      if (filters.date !== "all" && item.date !== filters.date) return false;
+      if (filters.city !== "all") {
+        const city = item.city || "__none__";
+        if (city !== filters.city) return false;
+      }
+      if (Number.isFinite(filters.maxPrice) && Number(item.judgment) > filters.maxPrice) return false;
+      return true;
+    }
+
+    function compareGroups(a, b, sort) {
+      let diff = 0;
+      if (sort === "judgment-asc") diff = headlineJudgment(a) - headlineJudgment(b);
+      else if (sort === "judgment-desc") diff = headlineJudgment(b) - headlineJudgment(a);
+      else if (sort === "assessed-asc" || sort === "assessed-desc") {
+        const aa = headlineAssessed(a);
+        const bb = headlineAssessed(b);
+        if (aa == null && bb == null) diff = 0;
+        else if (aa == null) diff = 1;
+        else if (bb == null) diff = -1;
+        else diff = sort === "assessed-desc" ? bb - aa : aa - bb;
+      } else {
+        const da = a.shown.map((item) => item.date).sort()[0];
+        const db = b.shown.map((item) => item.date).sort()[0];
+        diff = da.localeCompare(db);
+      }
+      if (diff === 0) diff = a.order - b.order;
+      return diff;
+    }
+
+    function uniqueLines(group, pick) {
+      const seen = new Set();
+      const lines = [];
+      const cases = (group && (group.shown || group.cases)) || [];
+      cases.forEach((item) => {
+        const line = pick(item);
+        if (!seen.has(line)) {
+          seen.add(line);
+          lines.push(line);
+        }
+      });
+      return lines;
+    }
+
+    function zillowLabel(item) {
+      if (!item.zillow_url) return null;
+      return item.zillow_url_type === "search" ? "Search on Zillow" : "View on Zillow";
+    }
+
+    function linkHtml(href, label) {
+      return '<a href="' + esc(href) + '" target="_blank" rel="noopener">' + esc(label) + "</a>";
+    }
+
+    function pinLabel(group) {
+      const where = uniqueLines(group, addressLine).join("; ");
+      return compactUSD(headlineJudgment(group)) + " judgment, " + where;
+    }
+
+    function iconFor(group) {
+      const kind = pinKind(group);
+      const classes = ["pin", "pin-" + kind];
+      if (group.id === selectedId) classes.push("is-on");
+      if (group.id === hoverId) classes.push("is-hot");
+      return L.divIcon({
+        className: "pin-anchor",
+        iconSize: [24, 24],
+        iconAnchor: [12, 12],
+        html: '<span class="' + classes.join(" ") + '" data-id="' + esc(group.id) + '" data-price="' + esc(compactUSD(headlineJudgment(group))) + '">' +
+          esc(compactUSD(headlineJudgment(group))) + '<i class="caret" aria-hidden="true"></i></span>'
+      });
+    }
+
+    function syncMarkers() {
+      if (!map || !cluster) return;
+      if (map.stop) map.stop();
+      cluster.clearLayers();
+      markerById = new Map();
+      const markers = [];
+      visible.forEach((group) => {
+        if (!hasLocation(group)) return;
+        const marker = L.marker([group.lat, group.lng], {
+          icon: iconFor(group),
+          keyboard: true
+        });
+        marker.bindTooltip(esc(uniqueLines(group, addressLine)[0] || "Auction"), {
+          direction: "top", offset: [0, -28], className: "addr-tip", opacity: 1
+        });
+        marker.on("click", () => openFromPin(group.id));
+        marker.on("mouseover", () => setHover(group.id));
+        marker.on("mouseout", () => setHover(null));
+        markerById.set(group.id, marker);
+        markers.push(marker);
+      });
+      if (cluster.addLayers) cluster.addLayers(markers);
+      else markers.forEach((marker) => cluster.addLayer(marker));
+      document.getElementById("map").dataset.pins = String(markers.length);
+    }
+
+    function applyState() {
+      document.querySelectorAll(".pin").forEach((el) => {
+        el.classList.toggle("is-on", el.dataset.id === selectedId);
+        el.classList.toggle("is-hot", el.dataset.id === hoverId);
+      });
+      document.querySelectorAll(".card-shell").forEach((el) => {
+        const on = el.dataset.id === selectedId;
+        el.classList.toggle("is-on", on);
+        el.classList.toggle("is-hot", el.dataset.id === hoverId);
+        const button = el.querySelector(".card");
+        if (button) button.setAttribute("aria-current", on ? "true" : "false");
+      });
+      markerById.forEach((marker, id) => {
+        marker.setZIndexOffset(id === selectedId ? 1400 : id === hoverId ? 900 : 0);
+        const el = marker.getElement();
+        if (!el) return;
+        el.setAttribute("role", "button");
+        const group = visible.find((item) => item.id === id);
+        if (group) el.setAttribute("aria-label", pinLabel(group));
+      });
+    }
+
+    function setHover(id) {
+      if (id && !visible.some((group) => group.id === id)) id = null;
+      if (hoverId === id) return;
+      hoverId = id;
+      applyState();
+    }
+
+    function cardShell(group) {
+      const kind = hasLocation(group) ? pinKind(group) : "list";
+      const chips = [];
+      if (group.shown.some((item) => item.case_type === "CA")) chips.push('<span class="chip chip-ca">CA</span>');
+      if (group.shown.some((item) => item.case_type === "CC")) chips.push('<span class="chip chip-cc">CC</span>');
+      if (!hasLocation(group)) chips.push('<span class="chip chip-unmapped">No map location</span>');
+      const addresses = uniqueLines(group, addressLine).map((line) => '<span class="addr">' + esc(line) + "</span>").join("");
+      const whens = uniqueLines(group, formatWhen).map((line) => '<span class="when">' + esc(line) + "</span>").join("");
+      const cases = group.shown.map((item) => {
+        return '<span class="meta">' + esc(item.case_type) + " " + esc(item.case_number) + "</span>" +
+          '<span class="meta">Judgment ' + esc(money(item.judgment)) + "</span>" +
+          '<span class="meta">Assessed value ' + esc(money(item.assessed_value)) + "</span>" +
+          '<span class="meta">Plaintiff max bid ' + esc(bidText(item.plaintiff_max_bid)) + "</span>" +
+          '<span class="meta">Parcel ' + esc(item.parcel_id || "Not published") + "</span>" +
+          '<span class="meta">Notes: ' + esc(item.notes || "None") + "</span>";
+      }).join("");
+      const links = cardLinks(group);
+      return '<div class="card-shell" role="listitem" data-id="' + esc(group.id) + '" data-kind="' + kind + '">' +
+        '<button type="button" class="card" data-id="' + esc(group.id) + '" aria-current="false">' +
+          '<span class="chips">' + chips.join("") + "</span>" +
+          '<span class="price">' + esc(compactUSD(headlineJudgment(group))) + "</span>" +
+          addresses + whens + cases +
+        "</button>" +
+        (links ? '<div class="card-links">' + links + "</div>" : "") +
+      "</div>";
+    }
+
+    function cardLinks(group) {
+      const parts = [];
+      const zillowSeen = new Set();
+      const distinctZillow = new Set(group.shown.map((item) => item.zillow_url).filter(Boolean));
+      group.shown.forEach((item) => {
+        const label = zillowLabel(item);
+        if (!label || zillowSeen.has(item.zillow_url)) return;
+        zillowSeen.add(item.zillow_url);
+        const suffix = distinctZillow.size > 1 ? " (" + item.case_number + ")" : "";
+        parts.push(linkHtml(item.zillow_url, label + suffix));
+      });
+      uniqueLines(group, (item) => item.date).forEach((iso) => {
+        parts.push(linkHtml(calendarUrl(iso), "County calendar for " + shortDate(iso)));
+      });
+      return parts.join("");
+    }
+
+    function renderCards() {
+      cardsEl.innerHTML = visible.map(cardShell).join("");
+      const showEmpty = visible.length === 0;
+      emptyEl.hidden = !showEmpty;
+      cardsEl.hidden = showEmpty;
+    }
+
+    function countCopy(filters, shownCases) {
+      const noun = shownCases.length === 1 ? "auction" : "auctions";
+      const unfiltered = filters.date === "all" && filters.city === "all" && !Number.isFinite(filters.maxPrice);
+      countEl.textContent = unfiltered ? shownCases.length + " " + noun : shownCases.length + " of " + AUCTIONS.length + " " + noun;
+      const located = shownCases.filter((item) => item.lat != null && item.lng != null);
+      const pins = visible.filter(hasLocation).length;
+      const unmapped = shownCases.length - located.length;
+      let note = located.length + " mapped locations in " + pins + (pins === 1 ? " pin" : " pins");
+      if (unmapped) note += ". " + unmapped + (unmapped === 1 ? " auction has" : " auctions have") + " no map location";
+      note += ".";
+      mapNoteEl.textContent = note;
+    }
+
+    function frameListings(animate) {
+      if (!map) return;
+      const points = visible.filter(hasLocation);
+      if (!points.length) return;
+      if (map.stop) map.stop();
+      const bounds = L.latLngBounds(points.map((group) => [group.lat, group.lng]));
+      map.invalidateSize();
+      map.fitBounds(bounds, {
+        padding: [36, 36],
+        maxZoom: points.length === 1 ? 16 : 14,
+        animate: Boolean(animate) && !reduceMotion
+      });
+    }
+
+    function render(options) {
+      const filters = readFilters();
+      const focusedId = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.id : null;
+      const shownCases = [];
+      visible = GROUPS.map((group) => {
+        const shown = group.cases.filter((item) => casePasses(item, filters));
+        if (!shown.length) return null;
+        shownCases.push.apply(shownCases, shown);
+        const located = shown.find((item) => item.lat != null && item.lng != null) || group.cases.find((item) => item.lat != null && item.lng != null);
+        return {
+          id: group.id,
+          order: group.order,
+          cases: group.cases,
+          shown: shown,
+          lat: located ? located.lat : null,
+          lng: located ? located.lng : null
+        };
+      }).filter(Boolean).sort((a, b) => compareGroups(a, b, filters.sort));
+
+      if (selectedId && !visible.some((group) => group.id === selectedId)) {
+        closeDetail(false);
+        selectedId = null;
+      }
+      countCopy(filters, shownCases);
+      const dirty = filters.date !== "all" || filters.city !== "all" || Number.isFinite(filters.maxPrice) || filters.sort !== "date";
+      resetBtn.hidden = !dirty;
+      renderCards();
+      syncMarkers();
+      if (options && options.refit) frameListings(false);
+      applyState();
+      if (focusedId) {
+        const again = cardsEl.querySelector('.card[data-id="' + CSS.escape(focusedId) + '"]');
+        if (again) again.focus();
+      }
+    }
+
+    function fact(label, value) {
+      return "<dt>" + esc(label) + "</dt><dd>" + value + "</dd>";
+    }
+
+    function caseBlock(item, many) {
+      const zillow = zillowLabel(item);
+      const zillowHtml = zillow ? linkHtml(item.zillow_url, zillow) : "Not published";
+      return '<section class="case-block"><h3>' + esc(item.case_number) + "</h3><dl class=\"facts\">" +
+        fact("Address", esc(addressLine(item))) +
+        fact("Auction", esc(formatWhen(item))) +
+        fact("Case number", esc(item.case_number)) +
+        fact("Case type", esc(item.case_type)) +
+        fact("Judgment", esc(money(item.judgment))) +
+        fact("Assessed value", esc(money(item.assessed_value))) +
+        fact("Plaintiff max bid", esc(bidText(item.plaintiff_max_bid))) +
+        fact("Parcel ID", esc(item.parcel_id || "Not published")) +
+        fact("Notes", item.notes ? esc(item.notes) : "None") +
+        fact("Zillow", zillowHtml) +
+        fact("County calendar", linkHtml(calendarUrl(item.date), "Auction list for " + shortDate(item.date))) +
+      "</dl></section>";
+    }
+
+    function fillDetail(id) {
+      const group = byId(id);
+      const kind = hasLocation(group) ? pinKind(group) : "list";
+      const chips = [];
+      if (group.shown.some((item) => item.case_type === "CA")) chips.push('<span class="chip chip-ca">CA</span>');
+      if (group.shown.some((item) => item.case_type === "CC")) chips.push('<span class="chip chip-cc">CC</span>');
+      if (!hasLocation(group)) chips.push('<span class="chip chip-unmapped">No map location</span>');
+      const title = uniqueLines(group, (item) => item.address || "Address not published")[0];
+      const where = uniqueLines(group, addressLine).map((line) => esc(line)).join("<br>");
+      const center = hasLocation(group) ? '<button type="button" id="detail-center">Center on map</button>' : "";
+      detailEl.innerHTML =
+        '<div class="detail-bar"><button type="button" id="detail-back">Back to list</button>' + center + "</div>" +
+        '<div class="detail-body">' +
+          '<p class="detail-kicker">' + chips.join("") + "</p>" +
+          '<p class="price">' + esc(compactUSD(headlineJudgment(group))) + "</p>" +
+          '<h2 id="detail-title" tabindex="-1">' + esc(title) + "</h2>" +
+          '<p class="detail-where">' + where + "</p>" +
+          group.shown.map((item) => caseBlock(item, group.shown.length > 1)).join("") +
+        "</div>";
+    }
+
+    function openDetail(id) {
+      selectedId = id;
+      fillDetail(id);
+      detailEl.hidden = false;
+      document.body.classList.add("detail-open");
+      applyState();
+      const title = document.getElementById("detail-title");
+      if (title) title.focus();
+    }
+
+    function closeDetail(restore) {
+      if (detailEl.hidden) return;
+      const id = selectedId;
+      detailEl.hidden = true;
+      detailEl.innerHTML = "";
+      document.body.classList.remove("detail-open");
+      if (restore && id) {
+        const card = cardsEl.querySelector('.card[data-id="' + CSS.escape(id) + '"]');
+        if (card) card.focus();
+      }
+    }
+
+    function scrollCard(id) {
+      const card = cardsEl.querySelector('.card-shell[data-id="' + CSS.escape(id) + '"]');
+      if (card) card.scrollIntoView({ block: "nearest", behavior: reduceMotion ? "auto" : "smooth" });
+    }
+
+    function revealPin(group, done) {
+      const marker = markerById.get(group.id);
+      if (!marker || !hasLocation(group) || !map) {
+        if (done) done();
+        return;
+      }
+      // zoomToShowLayer keeps a moveend listener that calls map.hasLayer on a
+      // parent removed by the next filter refresh, which throws and leaves the
+      // pin count stale. Zoom to the point directly instead.
+      if (map.stop) map.stop();
+      if (cluster && typeof cluster.unspiderfy === "function") cluster.unspiderfy();
+      const unclustered = cluster && cluster.options && cluster.options.disableClusteringAtZoom;
+      const zoom = Math.max(map.getZoom(), unclustered || 16);
+      map.setView(marker.getLatLng(), zoom, { animate: !reduceMotion });
+      if (done) done();
+    }
+
+    function openFromPin(id) {
+      openDetail(id);
+      scrollCard(id);
+    }
+
+    function openFromCard(id) {
+      const group = byId(id);
+      openDetail(id);
+      revealPin(group);
+    }
+
+    function centerOn(id) {
+      const group = byId(id);
+      if (!group || !hasLocation(group)) return;
+      const zoom = Math.max(map.getZoom(), 16);
+      if (window.matchMedia("(max-width: 860px)").matches) {
+        closeDetail(false);
+        setMobileView("map");
+      }
+      if (reduceMotion) map.setView([group.lat, group.lng], zoom, { animate: false });
+      else map.flyTo([group.lat, group.lng], zoom, { duration: 0.55 });
+    }
+
+    function setMobileView(mode) {
+      document.body.classList.toggle("view-map", mode === "map");
+      document.body.classList.toggle("view-list", mode === "list");
+      document.getElementById("show-map").setAttribute("aria-pressed", mode === "map" ? "true" : "false");
+      document.getElementById("show-list").setAttribute("aria-pressed", mode === "list" ? "true" : "false");
+      window.setTimeout(() => map && map.invalidateSize(), 40);
+    }
+
+    function openNotes() {
+      if (!notesEl.open) notesEl.showModal();
+    }
+
+    function resetFilters() {
+      document.getElementById("auction-date").value = "all";
+      document.getElementById("city").value = "all";
+      document.getElementById("max-price").value = "";
+      document.getElementById("sort").value = "date";
+      render({ refit: true });
+    }
+
+    function fillFilterOptions() {
+      const dateSelect = document.getElementById("auction-date");
+      const dates = [...new Set(AUCTIONS.map((item) => item.date))].sort();
+      dateSelect.innerHTML = '<option value="all">All dates</option>' + dates.map((iso) => {
+        return '<option value="' + iso + '">' + esc(shortDate(iso)) + "</option>";
+      }).join("");
+      const citySelect = document.getElementById("city");
+      const cities = [...new Set(AUCTIONS.map((item) => item.city).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+      const missingCity = AUCTIONS.some((item) => !item.city);
+      citySelect.innerHTML = '<option value="all">All cities</option>' + cities.map((city) => {
+        return '<option value="' + esc(city) + '">' + esc(city) + "</option>";
+      }).join("") + (missingCity ? '<option value="__none__">City not published</option>' : "");
+    }
+
+    function initMap() {
+      if (typeof L === "undefined") {
+        document.getElementById("map").innerHTML = '<p class="map-error">The map library did not load. This page needs a network connection for Leaflet and the street tiles. The auction list still works.</p>';
+        throw new Error("Leaflet failed to load");
+      }
+      map = L.map("map", {
+        zoomControl: true,
+        minZoom: 9,
+        maxZoom: 19,
+        scrollWheelZoom: true
+      }).setView([25.7, -80.35], 10);
+
+      const esri = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}", {
+        attribution: "Tiles &copy; Esri",
+        maxZoom: 19
+      });
+      const esriTopo = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}", {
+        attribution: "Tiles &copy; Esri",
+        maxZoom: 19
+      });
+      const tileStatus = document.getElementById("tile-status");
+      let esriLoaded = 0;
+      let esriFailed = 0;
+      let topoLoaded = 0;
+      let topoFailed = 0;
+      function refreshTileStatus() {
+        if (!tileStatus) return;
+        if (esriLoaded > 0 || topoLoaded > 0) {
+          tileStatus.hidden = true;
+          return;
+        }
+        if ((map.hasLayer(esriTopo) && topoFailed >= 3) || (esriFailed >= 3 && topoFailed >= 3)) {
+          tileStatus.hidden = false;
+        }
+      }
+      esri.on("tileload", () => { esriLoaded += 1; refreshTileStatus(); });
+      esri.on("tileerror", () => {
+        esriFailed += 1;
+        if (esriFailed >= 4 && map.hasLayer(esri)) {
+          map.removeLayer(esri);
+          if (!map.hasLayer(esriTopo)) esriTopo.addTo(map);
+        }
+        refreshTileStatus();
+      });
+      esriTopo.on("tileload", () => { topoLoaded += 1; refreshTileStatus(); });
+      esriTopo.on("tileerror", () => { topoFailed += 1; refreshTileStatus(); });
+      esri.addTo(map);
+
+      if (typeof L.markerClusterGroup === "function") {
+        cluster = L.markerClusterGroup({
+          showCoverageOnHover: false,
+          maxClusterRadius: 56,
+          disableClusteringAtZoom: 16,
+          spiderfyOnMaxZoom: true,
+          chunkedLoading: false,
+          iconCreateFunction: function (group) {
+            const count = group.getChildCount();
+            return L.divIcon({
+              html: '<div class="cluster-bubble"><span>' + count + "</span></div>",
+              className: "auction-cluster",
+              iconSize: [44, 36]
+            });
+          }
+        });
+      } else {
+        cluster = L.layerGroup();
+      }
+      cluster.addTo(map);
+
+      const CITY_LIMIT_SOUTH = 25.712;
+      const limitParts = [];
+      let limitRun = [];
+      const limitCross = (a, b) => {
+        const t = (CITY_LIMIT_SOUTH - a[1]) / (b[1] - a[1]);
+        return [a[0] + t * (b[0] - a[0]), CITY_LIMIT_SOUTH];
+      };
+      for (let i = 0; i < GABLES_RING.length - 1; i += 1) {
+        const a = GABLES_RING[i];
+        const b = GABLES_RING[i + 1];
+        const aIn = a[1] >= CITY_LIMIT_SOUTH;
+        const bIn = b[1] >= CITY_LIMIT_SOUTH;
+        if (aIn && bIn) {
+          if (!limitRun.length) limitRun.push(a);
+          limitRun.push(b);
+        } else if (aIn && !bIn) {
+          if (!limitRun.length) limitRun.push(a);
+          limitRun.push(limitCross(a, b));
+          if (limitRun.length > 1) limitParts.push(limitRun);
+          limitRun = [];
+        } else if (!aIn && bIn) {
+          limitRun = [limitCross(a, b), b];
+        }
+      }
+      if (limitRun.length > 1) limitParts.push(limitRun);
+      gablesLayer = L.layerGroup();
+      limitParts.forEach((part) => {
+        L.polyline(part.map(([lng, lat]) => [lat, lng]), {
+          interactive: false, color: "#1d4ed8", weight: 2.5, opacity: 0.95, smoothFactor: 0
+        }).addTo(gablesLayer);
+      });
+      const overlay = document.getElementById("gables-overlay");
+      function syncOverlay() {
+        if (overlay.checked) gablesLayer.addTo(map);
+        else map.removeLayer(gablesLayer);
+      }
+      overlay.addEventListener("change", syncOverlay);
+      syncOverlay();
+
+      window.addEventListener("resize", () => map.invalidateSize());
+      window.matchMedia("(max-width: 860px)").addEventListener("change", () => {
+        window.setTimeout(() => map.invalidateSize(), 60);
+      });
+    }
+
+    document.getElementById("open-notes").addEventListener("click", openNotes);
+    document.getElementById("open-notes-footer").addEventListener("click", openNotes);
+    document.getElementById("close-notes").addEventListener("click", () => notesEl.close());
+    document.getElementById("reset-view").addEventListener("click", () => frameListings(true));
+    document.getElementById("show-map").addEventListener("click", () => setMobileView("map"));
+    document.getElementById("show-list").addEventListener("click", () => setMobileView("list"));
+    ["auction-date", "city", "max-price", "sort"].forEach((id) => {
+      document.getElementById(id).addEventListener("change", () => render({ refit: id !== "sort" }));
+    });
+    document.addEventListener("click", (event) => {
+      if (event.target.closest("[data-reset]")) resetFilters();
+    });
+    cardsEl.addEventListener("click", (event) => {
+      const card = event.target.closest(".card");
+      if (card) openFromCard(card.dataset.id);
+    });
+    cardsEl.addEventListener("mouseover", (event) => {
+      const shell = event.target.closest(".card-shell");
+      if (shell) setHover(shell.dataset.id);
+    });
+    cardsEl.addEventListener("mouseout", (event) => {
+      const shell = event.target.closest(".card-shell");
+      if (!shell) return;
+      const next = event.relatedTarget && event.relatedTarget.closest ? event.relatedTarget.closest(".card-shell") : null;
+      if (next && next.dataset.id === shell.dataset.id) return;
+      setHover(null);
+    });
+    cardsEl.addEventListener("focusin", (event) => {
+      const card = event.target.closest(".card");
+      if (card) setHover(card.dataset.id);
+    });
+    cardsEl.addEventListener("focusout", () => setHover(null));
+    cardsEl.addEventListener("keydown", (event) => {
+      if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) return;
+      const buttons = [...cardsEl.querySelectorAll(".card")];
+      const index = buttons.indexOf(document.activeElement);
+      if (index < 0) return;
+      event.preventDefault();
+      let next = index;
+      if (event.key === "ArrowDown") next = Math.min(buttons.length - 1, index + 1);
+      if (event.key === "ArrowUp") next = Math.max(0, index - 1);
+      if (event.key === "Home") next = 0;
+      if (event.key === "End") next = buttons.length - 1;
+      buttons[next].focus();
+    });
+    detailEl.addEventListener("click", (event) => {
+      if (event.target.closest("#detail-back")) closeDetail(true);
+      if (event.target.closest("#detail-center")) centerOn(selectedId);
+    });
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && !detailEl.hidden && !notesEl.open) {
+        event.preventDefault();
+        closeDetail(true);
+      }
+      if (event.key !== "Tab" || detailEl.hidden) return;
+      const nodes = [...detailEl.querySelectorAll('a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])')];
+      if (!nodes.length) return;
+      const first = nodes[0];
+      const last = nodes[nodes.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    });
+
+    fillFilterOptions();
+    try {
+      initMap();
+    } catch (err) {
+      console.error(err);
+    }
+    render({ refit: Boolean(map) });
+  </script>
+</body>
+</html>
