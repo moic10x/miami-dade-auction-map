@@ -1,6 +1,6 @@
 # Miami-Dade foreclosure auction map
 
-Interactive map of scheduled Miami-Dade clerk foreclosure auctions from November 30 through December 16, 2026. The data comes from the public county auction calendar.
+Interactive map of scheduled Miami-Dade clerk foreclosure auctions from January 4 through January 19, 2027, read from the public county auction calendar on December 16, 2026.
 
 Live page: https://moic10x.github.io/miami-dade-auction-map/
 
